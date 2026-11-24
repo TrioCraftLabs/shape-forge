@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#0b1022">
+  <meta name="description" content="Shape Forge: an original offline block puzzle game.">
+  <title>Shape Forge — Block Puzzle</title>
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body>
+  <main class="app" id="app">
+    <section class="screen center-screen active" id="splash" aria-label="Loading">
+      <img class="brand-art" src="./assets/images/shape-forge-logo.webp" alt="Shape Forge" width="250" height="250">
+      <div class="hero-eyebrow">An original block puzzle</div>
+      
+      <div class="splash-progress"><div></div></div>
+      <div class="loading-label">FORGING YOUR BOARD</div>
+    </section>
+
+    <section class="screen center-screen" id="menu" aria-label="Main menu">
+      <div class="menu-body">
+        <img class="brand-art" src="./assets/images/shape-forge-logo.webp" alt="Shape Forge" width="250" height="250">
+        <div class="hero-eyebrow">Think · Place · Clear</div>
+        
+        <p class="subheading">Fit colorful shapes, clear complete lines, and beat your best score.</p>
+        <div class="best-card"><div class="trophy" aria-hidden="true">★</div><div><small>PERSONAL BEST</small><strong id="menuBest">0</strong></div></div>
+        <div class="menu-wallet" aria-live="polite">★ <strong id="menuStars">0</strong> Forge Stars</div>
+        <div class="menu-buttons">
+          <button class="btn btn-primary btn-wide" id="playButton">▶ &nbsp; Play Game</button>
+          <button class="btn btn-shop btn-wide" id="shopButton">★ &nbsp; Forge Shop</button>
+          <button class="btn btn-secondary btn-wide" id="settingsButton">⚙ &nbsp; Settings</button>
+        </div>
+      </div>
+      <div class="menu-footer">OFFLINE GAME · NO ADS · ORIGINAL ART</div>
+    </section>
+
+    <section class="screen shop-screen panel-screen" id="shop" aria-label="Forge Shop">
+      <div class="heading-row shop-heading"><button class="back-button" id="shopBack" aria-label="Back">‹</button><h2>Forge Shop</h2><div class="shop-wallet" aria-live="polite">★ <span id="shopStars">0</span></div></div>
+      <p class="shop-intro">Use Stars earned from mini-missions. All rewards work offline.</p>
+      <div class="shop-items">
+        <article class="shop-item">
+          <div class="item-symbol symbol-hammer" aria-hidden="true">🔨</div>
+          <div class="shop-item-copy"><strong>Magic Hammer</strong><small>Remove one occupied board cell during a game.</small><span>Owned: <b id="shopHammers">0</b></span></div>
+          <button class="shop-buy" id="buyHammer">★ 5</button>
+        </article>
+        <article class="shop-item">
+          <div class="item-symbol symbol-shuffle" aria-hidden="true">🔀</div>
+          <div class="shop-item-copy"><strong>Shape Shuffle</strong><small>Replace the available shapes in your tray.</small><span>Owned: <b id="shopShuffles">0</b></span></div>
+          <button class="shop-buy" id="buyShuffle">★ 8</button>
+        </article>
+        <article class="shop-item">
+          <div class="item-symbol symbol-crystal" aria-hidden="true">❄</div>
+          <div class="shop-item-copy"><strong>Crystal Theme</strong><small>A cool crystal-colored board and blocks. Unlock once, keep forever.</small><span id="shopCrystalStatus">Locked</span></div>
+          <button class="shop-buy" id="buyCrystal">★ 30</button>
+        </article>
+      </div>
+      <button class="classic-theme-btn" id="useClassicTheme">Use Classic Theme</button>
+      <p class="shop-message" id="shopMessage" role="status" aria-live="polite"></p>
+      <button class="btn btn-secondary shop-close" id="shopClose">Back</button>
+    </section>
+
+    <section class="screen panel-screen" id="settings" aria-label="Settings">
+      <div class="heading-row"><button class="back-button" id="settingsBack" aria-label="Back to menu">‹</button><h2>Settings</h2><div style="width:46px"></div></div>
+      <p class="settings-intro">Make the puzzle feel just right.</p>
+      <p><a href="privacy.html" style="color:inherit">Game privacy notice</a></p>
+      <div class="setting-row"><div><strong>Sound effects</strong><span>Blocks, combos, Forge Fever, shop and buttons</span></div><label class="switch"><input type="checkbox" id="soundToggle" aria-label="Sound effects"><span class="switch-track"></span></label></div>
+      <div class="setting-row"><div><strong>Background music</strong><span>Original, relaxing forge melody · plays after your first tap</span></div><label class="switch"><input type="checkbox" id="musicToggle" aria-label="Background music"><span class="switch-track"></span></label></div>
+      <div class="setting-row"><div><strong>Vibration</strong><span>Gentle haptic feedback on mobile</span></div><label class="switch"><input type="checkbox" id="vibrationToggle" aria-label="Vibration"><span class="switch-track"></span></label></div>
+      <button class="btn btn-secondary btn-wide" id="adPrivacyButton" hidden>Ad privacy options</button><p id="adPrivacyStatus" role="status"></p><p class="settings-note">Your best score and preferences stay on this device. No network connection required.</p>
+    </section>
+
+    <section class="screen game-screen" id="game" aria-label="Game">
+      <header class="game-header">
+        <div class="small-brand">SHAPE <span>FORGE</span><small>BLOCK PUZZLE</small></div>
+        <button class="icon-button" id="pauseButton" aria-label="Pause game"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"></rect><rect x="14" y="4" width="5" height="16" rx="1.5"></rect></svg></button>
+      </header>
+      <div class="scores" aria-live="polite">
+        <div class="score-box main"><small>Score</small><strong id="scoreLabel">0</strong></div>
+        <div class="score-box"><small>Best</small><strong id="bestLabel">0</strong></div>
+        <div class="score-box"><small>Blocks left</small><strong id="remainingLabel">3</strong></div>
+      </div>
+      <div class="progress-strip">
+        <div class="fever-info" id="feverDisplay" aria-live="polite">
+          <div class="fever-label"><span class="fever-symbol">✦</span><span id="feverLabel">FORGE FEVER</span><span class="fever-value" id="feverValue">0%</span></div>
+          <div class="fever-track" role="progressbar" aria-label="Forge Fever charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="feverProgress"><div id="feverFill"></div></div>
+        </div>
+        <button id="missionsButton" class="mission-pill" aria-label="View mini-missions">★ <span id="missionCount">0/3</span> <span class="mission-stars" id="starCount">0</span></button>
+      </div>
+      <div class="power-toolbar" aria-label="Power-ups">
+        <button class="tool-btn" id="hammerButton" aria-pressed="false">🔨 Hammer <span id="hammerCount">0</span></button>
+        <button class="tool-btn" id="shuffleButton">🔀 Shuffle <span id="shuffleCount">0</span></button>
+        <button class="tool-btn tool-shop" id="gameShopButton">★ Shop</button>
+      </div>
+      <div class="board-wrap" id="boardWrap"><canvas id="gameCanvas" tabindex="0" aria-label="8 by 8 game board. Drag one of the three blocks to the board, or tap a block then the board. Keyboard: keys 1 2 3 select, arrows move, Enter places, P pauses."></canvas></div>
+      <div class="game-footer"><p id="controlHint">Drag to the grid · Or tap a block, then tap the grid</p><small>Keyboard: 1–3 shapes · H hammer · Arrows · Enter · P pause</small></div>
+      <div class="toast" id="toast" role="status"></div>
+    </section>
+
+    <div class="overlay" id="missionsOverlay" role="dialog" aria-modal="true" aria-labelledby="missionsTitle">
+      <div class="modal missions-modal">
+        <div class="missions-header"><div><small class="eyebrow">YOUR CURRENT RUN</small><h2 id="missionsTitle">Mini-Missions</h2></div><div class="star-total">★ <span id="missionsStars">0</span></div></div>
+        <p class="mission-intro">Complete each goal to earn one Forge Star. Stars stay on this device.</p>
+        <div id="missionList" class="mission-list"></div>
+        <button class="btn btn-primary" id="closeMissionsButton">Back to Game</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
+      <div class="modal">
+        <div class="modal-icon" aria-hidden="true">⏸</div>
+        <h2 id="pauseTitle">Paused</h2>
+        <p>Your puzzle is right where you left it.</p>
+        <button class="btn btn-primary" id="resumeButton">Resume</button>
+        <button class="btn btn-secondary" id="pauseRestartButton">Restart</button>
+        <button class="btn btn-secondary" id="pauseShopButton">★ Forge Shop</button>
+        <button class="btn btn-link" id="pauseHomeButton">Home</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="overOverlay" role="dialog" aria-modal="true" aria-labelledby="overTitle">
+      <div class="modal">
+        <div class="modal-icon" aria-hidden="true">✦</div>
+        <h2 id="overTitle">No More Moves</h2>
+        <p id="overSubtitle">Every forge needs another try.</p>
+        <p class="end-missions" id="endMissions">Mini-missions: 0/3 · Stars: 0 ★</p>
+        <div class="modal-stats"><div><small>FINAL SCORE</small><strong id="finalScore">0</strong></div><div><small>YOUR BEST</small><strong id="finalBest">0</strong></div></div>
+        <button class="btn btn-secondary" id="rewardAdButton" hidden>Watch ad · +2 Forge Stars</button>
+        <p id="rewardAdStatus" role="status" aria-live="polite"></p>
+        <button class="btn btn-primary" id="retryButton">New Game / Retry</button>
+        <button class="btn btn-secondary" id="overShopButton">★ Forge Shop</button>
+        <button class="btn btn-link" id="overHomeButton">Home</button>
+      </div>
+    </div>
+  </main>
+  <audio id="forgeMusic" loop preload="auto" aria-hidden="true">
+    <source src="./assets/audio/forge-loop.ogg" type="audio/ogg">
+    <source src="./assets/audio/forge-loop.mp3" type="audio/mpeg">
+  </audio>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
