@@ -21,7 +21,7 @@ npm run android:apk
 
 If the Gradle wrapper is not executable on Linux/macOS, use `chmod +x android/gradlew`. Android Studio Build > Generate App Bundles or APKs > Generate APKs is another option. Output: `android/app/build/outputs/apk/debug/app-debug.apk`. Install using Android Studio Run or `adb install -r android/app/build/outputs/apk/debug/app-debug.apk`. A debug signing key mismatch requires the original key or uninstalling (uninstall deletes local game progress).
 
-Alternatively, upload this complete source tree, including `.github/workflows`, to its own GitHub repository. In Actions, select the Android APK workflow and Run workflow. Download the artifact from a successful build. The cloud workflow is included but has not been executed in the authoring environment. Keep repositories private if the game assets are not licensed for public distribution.
+See [ANDROID-RELEASE.md](ANDROID-RELEASE.md) for local Windows Java 21, Gradle 8.14.3, APK, and signed AAB build steps.
 
 ## Default test configuration
 

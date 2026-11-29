@@ -39,4 +39,4 @@ Everything is saved on the same device via the game's defensive `localStorage` w
 
 For web development: `npm start` and `npm test` (no npm install required for browser-only use).
 
-For Android source: `npm install`, `npm test`, `npm run android:init`, and then `npx cap open android`. See `ANDROID-RELEASE.md` and `BUILD-APK-ONLINE.md` for full instructions. The debug APK is **not precompiled** in this ZIP.
+For Android source: `npm install`, `npm test`, `npm run android:init`, and then `npm run android:open` or `npm run android:apk`. See `ANDROID-RELEASE.md` for full local Windows APK and AAB instructions.

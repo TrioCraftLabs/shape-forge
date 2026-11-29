@@ -58,8 +58,13 @@ shape-forge/
 │   ├── audio/                 Original loop (OGG + MP3) and license
 │   └── fonts/                 Reserved for future licensed/original fonts
 ├── tests/                     Automated Node.js unit tests
-├── scripts/serve.mjs          Zero-dependency local web server
-└── package.json               npm start / npm test
+├── scripts/
+│   ├── serve.mjs              Zero-dependency local web server
+│   ├── build-web.mjs          Copies web assets into www/ for Capacitor
+│   ├── android-init.mjs       Initializes Android project, config and icons
+│   ├── configure-android.mjs  Applies portrait lock, AdMob ID and version
+│   └── build-apk.mjs          Runs Gradle assembleDebug locally
+└── package.json               npm scripts and Capacitor dependencies
 ```
 
 ## Testing
@@ -74,19 +79,27 @@ This build loads no CDN resources, so it works without an internet connection **
 
 ## Scope
 
-This is the **full modular web game**, not an Android APK, Android AAB, iOS Xcode project, or a submitted store app. Capacitor and APK build configuration is already included; a compiled APK/AAB, store listing, advertising and IAP are not part of this package.
+This is the **full modular web game** with a local **Capacitor 8.6.2 Android build pipeline** (`android/`, `www/`, and `scripts/`). Prebuilt APK/AAB binaries and keystores are kept outside the repository in your local output folders.
 
-## Android release stage (v1.3)
+## Local Windows Android Build (APK & AAB)
 
-See [ANDROID-RELEASE.md](ANDROID-RELEASE.md) for the complete installation, Android Studio, debug APK, and device-testing instructions. The original game engine and scoring are unchanged; the release adds logo artwork, native Android back handling and a Capacitor build pipeline.
+All Android builds run locally on Windows using Node.js, Microsoft OpenJDK 21, Android SDK, Gradle 8.14.3, and Capacitor 8.6.2.
 
-## Android APK via GitHub Actions
+Common commands:
 
-See [BUILD-APK-ONLINE.md](BUILD-APK-ONLINE.md) for a way to generate a test APK without installing Android Studio.
+- `npm install` — install Capacitor and AdMob dependencies.
+- `npm test` — run all automated Node.js unit tests.
+- `npm run build` — bundle offline web assets into `www/`.
+- `npm run android:init` — build web assets, initialize `android/` (if missing), configure manifest/version, generate icons/splashes, and sync Capacitor.
+- `npm run android:sync` — rebuild `www/`, update Android manifest/version configuration, and sync Capacitor plugins.
+- `npm run android:open` — open the `android/` project in Android Studio.
+- `npm run android:apk` — run `npm run android:sync` and compile the local debug APK (`android/app/build/outputs/apk/debug/app-debug.apk`).
+
+See [ANDROID-RELEASE.md](ANDROID-RELEASE.md) for full Windows environment paths, Java 21 configuration, debug APK testing, and **local signed AAB generation** instructions.
 
 ## Forge Shop implementation notes
 
-See [FORGE-SHOP-v1.2.md](FORGE-SHOP-v1.2.md) for purchase rules, wallet keys, usability and update scope. An Android APK is **not** included in the ZIP; the existing Capacitor/GitHub Actions build process is retained.
+See [FORGE-SHOP-v1.2.md](FORGE-SHOP-v1.2.md) for purchase rules, wallet keys, usability and update scope.
 
 ## Audio details
 
@@ -94,4 +107,4 @@ See [AUDIO-v1.3.md](AUDIO-v1.3.md) for audio source files, settings, playback ru
 
 
 ## Web advertising update
-See `WEB-ADS.md` for local demo mode, approved Google H5 ads setup, consent and release requirements. Live ads are disabled by default. Native AdMob integration is not included.
+See [WEB-ADS.md](WEB-ADS.md) for local demo mode, approved Google H5 ads setup, consent and release requirements. Live ads are disabled by default. Native Android AdMob integration is documented in [ANDROID-ADMOB.md](ANDROID-ADMOB.md).

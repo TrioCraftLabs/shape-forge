@@ -38,4 +38,4 @@
 4. Open the game offline within a Capacitor APK and verify the soundtrack plays after tapping Play and respects Android backgrounding.
 5. `npm test`, then `npm run build`; check `www/assets/audio/` includes both music files.
 
-To generate a new Android **debug APK** from v1.3, follow `BUILD-APK-ONLINE.md`. The ZIP does not contain an APK and no physical-device audio check is claimed.
+To generate a new local Android **debug APK** or **signed AAB**, follow `ANDROID-RELEASE.md`.
