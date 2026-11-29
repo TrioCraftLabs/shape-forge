@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Shape Forge</string>
+    <string name="title_activity_main">Shape Forge</string>
+    <string name="package_name">com.shapeforge.game</string>
+    <string name="custom_url_scheme">com.shapeforge.game</string>
+</resources>
