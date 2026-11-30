@@ -1,1 +1,56 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Game privacy notice</title><style>body{font:16px/1.6 system-ui,sans-serif;max-width:680px;margin:32px auto;padding:0 20px;color:#223}</style><h1>Game privacy notice</h1><p>This distribution stores game progress, settings and earned virtual items in browser storage. Browser advertising is disabled by default; the localhost demo uses simulated ads and does not contact an advertiser.</p><p>If the operator enables Google H5 Games Ads, Google may process information such as IP addresses, cookies or other identifiers and ad interactions. See <a href="https://policies.google.com/technologies/partner-sites">Google's partner-site privacy information</a>. The operator must supply applicable consent controls and an accurate privacy policy, including contact information, before enabling ads. This development notice does not assert that live ads or a consent management platform are active.</p><p>Android builds use Google Mobile Ads and User Messaging Platform (UMP). The test configuration requests Google test ads only, after UMP permits ad requests. The SDK may process device identifiers, IP addresses, diagnostics and ad interactions; use Settings → Ad privacy options to review choices when available. See <a href="https://policies.google.com/privacy">Google privacy policy</a>. The operator must publish a complete app-specific policy and complete Play Data safety and audience declarations before live monetization. This notice is not a completed production policy.</p><p><a href="index.html">Back to game</a></p></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1022">
+  <title>Shape Forge — Game Privacy Notice</title>
+  <style>
+    :root { color-scheme: dark; }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background: radial-gradient(ellipse at 50% -15%, #212e54 0%, #101830 48%, #0b1022 85%);
+      color: #f6f8ff;
+      font: 15.5px/1.6 "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+      padding: max(24px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
+    }
+    main {
+      max-width: 680px;
+      margin: 0 auto;
+      background: #141d38;
+      border: 1px solid #33436b;
+      border-radius: 22px;
+      padding: 26px 22px;
+      box-shadow: 0 24px 60px #0007;
+    }
+    h1 { margin: 0 0 14px; font-size: 26px; color: #73f1c5; }
+    p { margin: 0 0 14px; color: #b7c4e0; }
+    a { color: #73f1c5; }
+    .back {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 48px;
+      padding: 10px 20px;
+      margin-top: 8px;
+      border-radius: 14px;
+      background: linear-gradient(125deg, #88ffd0, #62d4f0);
+      color: #0b2232;
+      font-weight: 800;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Shape Forge — Privacy Notice</h1>
+    <p>This build stores game progress, best score, Forge Stars, shop items, theme choice, and audio/vibration preferences locally on your device using browser/WebView storage.</p>
+    <p>Browser advertising is disabled by default; the localhost developer demo mode uses simulated dialogs and makes no external ad requests. If the operator enables Google H5 Games Ads on the web, Google may process information such as IP addresses, cookies or other identifiers, and ad interactions. See <a href="https://policies.google.com/technologies/partner-sites">Google's partner-site privacy information</a>.</p>
+    <p>Android builds include Google Mobile Ads and Google User Messaging Platform (UMP). The current build is configured in test mode and requests Google test ads only after UMP permits ad requests. The SDK may process device identifiers, IP addresses, diagnostics, and ad interactions; open <strong>Settings → Ad privacy options</strong> in the app when available. See <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>
+    <p>Before publishing live ads on Google Play, the app owner must configure a published public privacy policy URL and complete Google Play Data safety and Target audience declarations. This document is an in-app disclosure notice, not a hosted legal policy.</p>
+    <a class="back" href="index.html">Back to Shape Forge</a>
+  </main>
+</body>
+</html>

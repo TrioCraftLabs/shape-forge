@@ -1,3 +1,4 @@
+import {existsSync} from 'node:fs';
 import {readFile,writeFile} from 'node:fs/promises';
 import {ANDROID_ADS,validAndroidConfig} from '../src/ads/android-config.js';
 const root=new URL('../',import.meta.url);
@@ -15,6 +16,17 @@ xml=xml.replace(/<application\b[^>]*>/,tag=>tag+'\n        <meta-data android:na
 xml=xml.replace(/<activity\b[^>]*>/,tag=>tag.includes('android:screenOrientation=')?tag.replace(/android:screenOrientation="[^"]*"/,'android:screenOrientation="portrait"'):tag.replace(/(\s*\/?>)$/, ' android:screenOrientation="portrait"$1'));
 if(!xml.includes('android.permission.INTERNET'))xml=xml.replace('</manifest>','    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>');
 await writeFile(manifest,xml);
+const adaptiveIcon=`<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@mipmap/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@drawable/ic_launcher_monochrome" />
+</adaptive-icon>
+`;
+for(const name of ['ic_launcher.xml','ic_launcher_round.xml']){
+  const iconUrl=new URL(`android/app/src/main/res/mipmap-anydpi-v26/${name}`,root);
+  if(existsSync(iconUrl))await writeFile(iconUrl,adaptiveIcon);
+}
 const gradle=new URL('android/app/build.gradle',root);
 let g=await readFile(gradle,'utf8');
 const [major,minor,patch]=pkg.version.split('.').map(Number);const code=major*10000+minor*100+patch;

@@ -2,18 +2,63 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b1022">
   <meta name="description" content="Shape Forge: an original offline block puzzle game.">
   <title>Shape Forge — Block Puzzle</title>
   <link rel="stylesheet" href="./styles/main.css">
 </head>
 <body>
+  <!-- Reusable inline SVG icon sprite (original geometric vector icons, zero external dependencies) -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="svg-sprite" aria-hidden="true" focusable="false">
+    <symbol id="icon-play" viewBox="0 0 24 24">
+      <path d="M7.5 5.2c0-.9 1-1.5 1.8-1l10.2 6.8c.7.5.7 1.5 0 2L9.3 19.8c-.8.5-1.8-.1-1.8-1V5.2z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-star" viewBox="0 0 24 24">
+      <path d="M12 2.6l2.7 5.6 6.2.9-4.5 4.3 1.1 6.2L12 16.6l-5.5 3 1.1-6.2-4.5-4.3 6.2-.9L12 2.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.9"/>
+      <path d="M10.35 5.82 L10.63 2.75 L13.37 2.75 L13.65 5.82 L15.2 6.46 L17.56 4.49 L19.51 6.44 L17.54 8.8 L18.18 10.35 L21.25 10.63 L21.25 13.37 L18.18 13.65 L17.54 15.2 L19.51 17.56 L17.56 19.51 L15.2 17.54 L13.65 18.18 L13.37 21.25 L10.63 21.25 L10.35 18.18 L8.8 17.54 L6.44 19.51 L4.49 17.56 L6.46 15.2 L5.82 13.65 L2.75 13.37 L2.75 10.63 L5.82 10.35 L6.46 8.8 L4.49 6.44 L6.44 4.49 L8.8 6.46 Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-back" viewBox="0 0 24 24">
+      <path d="M14.8 5.5L8.3 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-pause" viewBox="0 0 24 24">
+      <rect x="6" y="4.5" width="4.4" height="15" rx="1.6" fill="currentColor"/>
+      <rect x="13.6" y="4.5" width="4.4" height="15" rx="1.6" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-hammer" viewBox="0 0 24 24">
+      <path d="M13.5 4.2l6.3 6.3-2.6 2.6-2.1-2.1-7.9 7.9a1.8 1.8 0 0 1-2.5 0l-.6-.6a1.8 1.8 0 0 1 0-2.5l7.9-7.9-2.1-2.1 3.6-1.6z" fill="currentColor"/>
+      <path d="M11 3.5l5.5 5.5-2 2-5.5-5.5 2-2z" fill="currentColor" opacity=".82"/>
+    </symbol>
+    <symbol id="icon-shuffle" viewBox="0 0 24 24">
+      <path d="M4 7h4.2l7.6 10H20M17.2 14.2L20 17l-2.8 2.8M4 17h4.2l2.1-2.8M13.7 9.8L15.8 7H20M17.2 4.2L20 7l-2.8 2.8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-crystal" viewBox="0 0 24 24">
+      <path d="M12 2.5l6.8 5.2v8.6L12 21.5l-6.8-5.2V7.7L12 2.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M12 2.5v19M5.2 7.7L12 12l6.8-4.3M5.2 16.3L12 12l6.8 4.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-fever" viewBox="0 0 24 24">
+      <path d="M12 2.2l2.2 6.8 6.8 2.2-6.8 2.2-2.2 6.8-2.2-6.8L3 11.2l6.8-2.2L12 2.2z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-trophy" viewBox="0 0 24 24">
+      <path d="M7 4h10v5a5 5 0 0 1-10 0V4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M7 6H4.5a1.5 1.5 0 0 0-1.5 1.5v1A3.5 3.5 0 0 0 6.5 12H7M17 6h2.5A1.5 1.5 0 0 1 21 7.5v1a3.5 3.5 0 0 1-3.5 3.5H17M12 14v4M8.5 20h7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24">
+      <path d="M12 3l7 3v5.5c0 4.6-3 8.5-7 9.5-4-1-7-4.9-7-9.5V6l7-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M9.5 12.2l1.8 1.8 3.6-3.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="icon-check" viewBox="0 0 24 24">
+      <path d="M5.5 12.5l4.2 4.2 8.8-9.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    </symbol>
+  </svg>
+
   <main class="app" id="app">
     <section class="screen center-screen active" id="splash" aria-label="Loading">
       <img class="brand-art" src="./assets/images/shape-forge-logo.webp" alt="Shape Forge" width="250" height="250">
       <div class="hero-eyebrow">An original block puzzle</div>
-      
       <div class="splash-progress"><div></div></div>
       <div class="loading-label">FORGING YOUR BOARD</div>
     </section>
@@ -22,58 +67,165 @@
       <div class="menu-body">
         <img class="brand-art" src="./assets/images/shape-forge-logo.webp" alt="Shape Forge" width="250" height="250">
         <div class="hero-eyebrow">Think · Place · Clear</div>
-        
-        <p class="subheading">Fit colorful shapes, clear complete lines, and beat your best score.</p>
-        <div class="best-card"><div class="trophy" aria-hidden="true">★</div><div><small>PERSONAL BEST</small><strong id="menuBest">0</strong></div></div>
-        <div class="menu-wallet" aria-live="polite">★ <strong id="menuStars">0</strong> Forge Stars</div>
+        <p class="subheading">Fit forged blocks onto the 8×8 grid, clear lines, and unleash Forge Fever.</p>
+
+        <div class="best-card">
+          <div class="best-badge" aria-hidden="true">
+            <svg class="ui-icon"><use href="#icon-trophy"/></svg>
+          </div>
+          <div class="best-copy">
+            <small>PERSONAL BEST</small>
+            <strong id="menuBest">0</strong>
+          </div>
+          <div class="wallet-chip" aria-live="polite" title="Earned in Mini-Missions and spent in Forge Shop">
+            <svg class="ui-icon ui-icon-sm"><use href="#icon-star"/></svg>
+            <strong id="menuStars">0</strong>
+            <span>Stars</span>
+          </div>
+        </div>
+        <div class="wallet-hint">Earn Forge Stars in Mini-Missions · Spend in Forge Shop</div>
+
         <div class="menu-buttons">
-          <button class="btn btn-primary btn-wide" id="playButton">▶ &nbsp; Play Game</button>
-          <button class="btn btn-shop btn-wide" id="shopButton">★ &nbsp; Forge Shop</button>
-          <button class="btn btn-secondary btn-wide" id="settingsButton">⚙ &nbsp; Settings</button>
+          <button class="btn btn-primary btn-wide" id="playButton" type="button">
+            <svg class="ui-icon"><use href="#icon-play"/></svg>
+            <span>Play Game</span>
+          </button>
+          <button class="btn btn-shop btn-wide" id="shopButton" type="button">
+            <svg class="ui-icon"><use href="#icon-star"/></svg>
+            <span>Forge Shop</span>
+          </button>
+          <button class="btn btn-secondary btn-wide" id="settingsButton" type="button">
+            <svg class="ui-icon"><use href="#icon-settings"/></svg>
+            <span>Settings</span>
+          </button>
         </div>
       </div>
-      <div class="menu-footer">OFFLINE GAME · NO ADS · ORIGINAL ART</div>
+      <div class="menu-footer">ONLINE PUZZLE · ORIGINAL ART</div>
     </section>
 
     <section class="screen shop-screen panel-screen" id="shop" aria-label="Forge Shop">
-      <div class="heading-row shop-heading"><button class="back-button" id="shopBack" aria-label="Back">‹</button><h2>Forge Shop</h2><div class="shop-wallet" aria-live="polite">★ <span id="shopStars">0</span></div></div>
-      <p class="shop-intro">Use Stars earned from mini-missions. All rewards work offline.</p>
+      <div class="heading-row shop-heading">
+        <button class="back-button" id="shopBack" type="button" aria-label="Back">
+          <svg class="ui-icon"><use href="#icon-back"/></svg>
+        </button>
+        <h2>Forge Shop</h2>
+        <div class="shop-wallet" aria-live="polite">
+          <svg class="ui-icon ui-icon-sm"><use href="#icon-star"/></svg>
+          <span id="shopStars">0</span>
+        </div>
+      </div>
+      <p class="shop-intro">Spend Forge Stars earned from in-game Mini-Missions to unlock boosts and themes.</p>
       <div class="shop-items">
         <article class="shop-item">
-          <div class="item-symbol symbol-hammer" aria-hidden="true">🔨</div>
-          <div class="shop-item-copy"><strong>Magic Hammer</strong><small>Remove one occupied board cell during a game.</small><span>Owned: <b id="shopHammers">0</b></span></div>
-          <button class="shop-buy" id="buyHammer">★ 5</button>
+          <div class="item-symbol symbol-hammer" aria-hidden="true">
+            <svg class="ui-icon ui-icon-lg"><use href="#icon-hammer"/></svg>
+          </div>
+          <div class="shop-item-copy">
+            <strong>Magic Hammer</strong>
+            <small>Remove one occupied board cell during a game.</small>
+            <span>Owned: <b id="shopHammers">0</b></span>
+          </div>
+          <button class="shop-buy" id="buyHammer" type="button">
+            <svg class="ui-icon ui-icon-xs"><use href="#icon-star"/></svg>
+            <span>5</span>
+          </button>
         </article>
         <article class="shop-item">
-          <div class="item-symbol symbol-shuffle" aria-hidden="true">🔀</div>
-          <div class="shop-item-copy"><strong>Shape Shuffle</strong><small>Replace the available shapes in your tray.</small><span>Owned: <b id="shopShuffles">0</b></span></div>
-          <button class="shop-buy" id="buyShuffle">★ 8</button>
+          <div class="item-symbol symbol-shuffle" aria-hidden="true">
+            <svg class="ui-icon ui-icon-lg"><use href="#icon-shuffle"/></svg>
+          </div>
+          <div class="shop-item-copy">
+            <strong>Shape Shuffle</strong>
+            <small>Replace the available shapes in your tray.</small>
+            <span>Owned: <b id="shopShuffles">0</b></span>
+          </div>
+          <button class="shop-buy" id="buyShuffle" type="button">
+            <svg class="ui-icon ui-icon-xs"><use href="#icon-star"/></svg>
+            <span>8</span>
+          </button>
         </article>
         <article class="shop-item">
-          <div class="item-symbol symbol-crystal" aria-hidden="true">❄</div>
-          <div class="shop-item-copy"><strong>Crystal Theme</strong><small>A cool crystal-colored board and blocks. Unlock once, keep forever.</small><span id="shopCrystalStatus">Locked</span></div>
-          <button class="shop-buy" id="buyCrystal">★ 30</button>
+          <div class="item-symbol symbol-crystal" aria-hidden="true">
+            <svg class="ui-icon ui-icon-lg"><use href="#icon-crystal"/></svg>
+          </div>
+          <div class="shop-item-copy">
+            <strong>Crystal Theme</strong>
+            <small>A cool crystal-colored board and blocks. Unlock once, keep forever.</small>
+            <span id="shopCrystalStatus">Locked</span>
+          </div>
+          <button class="shop-buy" id="buyCrystal" type="button">
+            <svg class="ui-icon ui-icon-xs" id="buyCrystalIcon" aria-hidden="true"><use href="#icon-star"/></svg>
+            <span id="buyCrystalText">30</span>
+          </button>
         </article>
       </div>
-      <button class="classic-theme-btn" id="useClassicTheme">Use Classic Theme</button>
+      <button class="classic-theme-btn" id="useClassicTheme" type="button">Use Classic Theme</button>
       <p class="shop-message" id="shopMessage" role="status" aria-live="polite"></p>
-      <button class="btn btn-secondary shop-close" id="shopClose">Back</button>
+      <button class="btn btn-secondary shop-close" id="shopClose" type="button">Back</button>
     </section>
 
     <section class="screen panel-screen" id="settings" aria-label="Settings">
-      <div class="heading-row"><button class="back-button" id="settingsBack" aria-label="Back to menu">‹</button><h2>Settings</h2><div style="width:46px"></div></div>
-      <p class="settings-intro">Make the puzzle feel just right.</p>
-      <p><a href="privacy.html" style="color:inherit">Game privacy notice</a></p>
-      <div class="setting-row"><div><strong>Sound effects</strong><span>Blocks, combos, Forge Fever, shop and buttons</span></div><label class="switch"><input type="checkbox" id="soundToggle" aria-label="Sound effects"><span class="switch-track"></span></label></div>
-      <div class="setting-row"><div><strong>Background music</strong><span>Original, relaxing forge melody · plays after your first tap</span></div><label class="switch"><input type="checkbox" id="musicToggle" aria-label="Background music"><span class="switch-track"></span></label></div>
-      <div class="setting-row"><div><strong>Vibration</strong><span>Gentle haptic feedback on mobile</span></div><label class="switch"><input type="checkbox" id="vibrationToggle" aria-label="Vibration"><span class="switch-track"></span></label></div>
-      <button class="btn btn-secondary btn-wide" id="adPrivacyButton" hidden>Ad privacy options</button><p id="adPrivacyStatus" role="status"></p><p class="settings-note">Your best score and preferences stay on this device. No network connection required.</p>
+      <div class="heading-row">
+        <button class="back-button" id="settingsBack" type="button" aria-label="Back to menu">
+          <svg class="ui-icon"><use href="#icon-back"/></svg>
+        </button>
+        <h2>Settings</h2>
+        <div class="heading-spacer" aria-hidden="true"></div>
+      </div>
+      <p class="settings-intro">Customize audio, haptics, and privacy preferences.</p>
+      <div class="settings-list">
+        <div class="setting-row">
+          <div>
+            <strong>Sound effects</strong>
+            <span>Blocks, line clears, Forge Fever, shop and buttons</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="soundToggle" aria-label="Sound effects">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>Background music</strong>
+            <span>Original forge melody · starts after your first tap</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="musicToggle" aria-label="Background music">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>Vibration</strong>
+            <span>Tactile haptic feedback on supported mobile devices</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="vibrationToggle" aria-label="Vibration">
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        <button class="setting-action-btn" id="privacyButton" type="button">
+          <span class="setting-action-icon" aria-hidden="true">
+            <svg class="ui-icon"><use href="#icon-shield"/></svg>
+          </span>
+          <span class="setting-action-copy">
+            <strong>Game privacy notice</strong>
+            <span>Local storage and ad disclosure details</span>
+          </span>
+          <svg class="ui-icon setting-chevron" aria-hidden="true"><use href="#icon-back"/></svg>
+        </button>
+        <button class="btn btn-secondary btn-wide" id="adPrivacyButton" type="button" hidden>Ad privacy options</button>
+        <p id="adPrivacyStatus" role="status" aria-live="polite"></p>
+      </div>
+      <p class="settings-note">Your best score, Forge Stars, and preferences stay saved locally on this device.</p>
     </section>
 
     <section class="screen game-screen" id="game" aria-label="Game">
       <header class="game-header">
         <div class="small-brand">SHAPE <span>FORGE</span><small>BLOCK PUZZLE</small></div>
-        <button class="icon-button" id="pauseButton" aria-label="Pause game"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="5" height="16" rx="1.5"></rect><rect x="14" y="4" width="5" height="16" rx="1.5"></rect></svg></button>
+        <button class="icon-button" id="pauseButton" type="button" aria-label="Pause game">
+          <svg class="ui-icon"><use href="#icon-pause"/></svg>
+        </button>
       </header>
       <div class="scores" aria-live="polite">
         <div class="score-box main"><small>Score</small><strong id="scoreLabel">0</strong></div>
@@ -82,57 +234,116 @@
       </div>
       <div class="progress-strip">
         <div class="fever-info" id="feverDisplay" aria-live="polite">
-          <div class="fever-label"><span class="fever-symbol">✦</span><span id="feverLabel">FORGE FEVER</span><span class="fever-value" id="feverValue">0%</span></div>
+          <div class="fever-label">
+            <svg class="ui-icon ui-icon-xs fever-symbol" aria-hidden="true"><use href="#icon-fever"/></svg>
+            <span id="feverLabel">FORGE FEVER</span>
+            <span class="fever-value" id="feverValue">0%</span>
+          </div>
           <div class="fever-track" role="progressbar" aria-label="Forge Fever charge" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="feverProgress"><div id="feverFill"></div></div>
         </div>
-        <button id="missionsButton" class="mission-pill" aria-label="View mini-missions">★ <span id="missionCount">0/3</span> <span class="mission-stars" id="starCount">0</span></button>
+        <button id="missionsButton" class="mission-pill" type="button" aria-label="View mini-missions">
+          <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-star"/></svg>
+          <span id="missionCount">0/3</span>
+          <span class="mission-stars" id="starCount">0</span>
+        </button>
       </div>
       <div class="power-toolbar" aria-label="Power-ups">
-        <button class="tool-btn" id="hammerButton" aria-pressed="false">🔨 Hammer <span id="hammerCount">0</span></button>
-        <button class="tool-btn" id="shuffleButton">🔀 Shuffle <span id="shuffleCount">0</span></button>
-        <button class="tool-btn tool-shop" id="gameShopButton">★ Shop</button>
+        <button class="tool-btn" id="hammerButton" type="button" aria-pressed="false">
+          <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-hammer"/></svg>
+          <span class="tool-label">Hammer</span>
+          <span class="tool-count" id="hammerCount">0</span>
+        </button>
+        <button class="tool-btn" id="shuffleButton" type="button">
+          <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-shuffle"/></svg>
+          <span class="tool-label">Shuffle</span>
+          <span class="tool-count" id="shuffleCount">0</span>
+        </button>
+        <button class="tool-btn tool-shop" id="gameShopButton" type="button">
+          <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-star"/></svg>
+          <span class="tool-label">Shop</span>
+        </button>
       </div>
-      <div class="board-wrap" id="boardWrap"><canvas id="gameCanvas" tabindex="0" aria-label="8 by 8 game board. Drag one of the three blocks to the board, or tap a block then the board. Keyboard: keys 1 2 3 select, arrows move, Enter places, P pauses."></canvas></div>
-      <div class="game-footer"><p id="controlHint">Drag to the grid · Or tap a block, then tap the grid</p><small>Keyboard: 1–3 shapes · H hammer · Arrows · Enter · P pause</small></div>
-      <div class="toast" id="toast" role="status"></div>
+      <div class="board-wrap" id="boardWrap">
+        <canvas id="gameCanvas" tabindex="0" aria-label="8 by 8 game board. Drag one of the three blocks to the board, or tap a block then the grid. Keyboard: keys 1 2 3 select, arrows move, Enter places, P pauses."></canvas>
+      </div>
+      <div class="game-footer">
+        <p id="controlHint">Drag to the grid · Or tap a block, then tap the grid</p>
+        <small class="keyboard-hint">Keyboard: 1–3 shapes · H hammer · Arrows · Enter · P pause</small>
+      </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </section>
 
     <div class="overlay" id="missionsOverlay" role="dialog" aria-modal="true" aria-labelledby="missionsTitle">
       <div class="modal missions-modal">
-        <div class="missions-header"><div><small class="eyebrow">YOUR CURRENT RUN</small><h2 id="missionsTitle">Mini-Missions</h2></div><div class="star-total">★ <span id="missionsStars">0</span></div></div>
-        <p class="mission-intro">Complete each goal to earn one Forge Star. Stars stay on this device.</p>
+        <div class="missions-header">
+          <div><small class="eyebrow">YOUR CURRENT RUN</small><h2 id="missionsTitle">Mini-Missions</h2></div>
+          <div class="star-total">
+            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-star"/></svg>
+            <span id="missionsStars">0</span>
+          </div>
+        </div>
+        <p class="mission-intro">Complete each goal to earn 1 Forge Star. Stars stay saved on this device for the Forge Shop.</p>
         <div id="missionList" class="mission-list"></div>
-        <button class="btn btn-primary" id="closeMissionsButton">Back to Game</button>
+        <button class="btn btn-primary" id="closeMissionsButton" type="button">Back to Game</button>
       </div>
     </div>
 
     <div class="overlay" id="pauseOverlay" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">
       <div class="modal">
-        <div class="modal-icon" aria-hidden="true">⏸</div>
+        <div class="modal-icon" aria-hidden="true">
+          <svg class="ui-icon ui-icon-xl"><use href="#icon-pause"/></svg>
+        </div>
         <h2 id="pauseTitle">Paused</h2>
         <p>Your puzzle is right where you left it.</p>
-        <button class="btn btn-primary" id="resumeButton">Resume</button>
-        <button class="btn btn-secondary" id="pauseRestartButton">Restart</button>
-        <button class="btn btn-secondary" id="pauseShopButton">★ Forge Shop</button>
-        <button class="btn btn-link" id="pauseHomeButton">Home</button>
+        <button class="btn btn-primary" id="resumeButton" type="button">Resume</button>
+        <button class="btn btn-secondary" id="pauseRestartButton" type="button">Restart</button>
+        <button class="btn btn-secondary" id="pauseShopButton" type="button">
+          <svg class="ui-icon ui-icon-sm"><use href="#icon-star"/></svg>
+          <span>Forge Shop</span>
+        </button>
+        <button class="btn btn-link" id="pauseHomeButton" type="button">Home</button>
       </div>
     </div>
 
     <div class="overlay" id="overOverlay" role="dialog" aria-modal="true" aria-labelledby="overTitle">
       <div class="modal">
-        <div class="modal-icon" aria-hidden="true">✦</div>
+        <div class="modal-icon modal-icon-gold" aria-hidden="true">
+          <svg class="ui-icon ui-icon-xl"><use href="#icon-fever"/></svg>
+        </div>
         <h2 id="overTitle">No More Moves</h2>
         <p id="overSubtitle">Every forge needs another try.</p>
-        <p class="end-missions" id="endMissions">Mini-missions: 0/3 · Stars: 0 ★</p>
-        <div class="modal-stats"><div><small>FINAL SCORE</small><strong id="finalScore">0</strong></div><div><small>YOUR BEST</small><strong id="finalBest">0</strong></div></div>
-        <button class="btn btn-secondary" id="rewardAdButton" hidden>Watch ad · +2 Forge Stars</button>
+        <p class="end-missions" id="endMissions">Mini-missions: 0/3 · Stars: 0</p>
+        <div class="modal-stats">
+          <div><small>FINAL SCORE</small><strong id="finalScore">0</strong></div>
+          <div><small>YOUR BEST</small><strong id="finalBest">0</strong></div>
+        </div>
+        <button class="btn btn-secondary" id="rewardAdButton" type="button" hidden>Watch ad · +2 Forge Stars</button>
         <p id="rewardAdStatus" role="status" aria-live="polite"></p>
-        <button class="btn btn-primary" id="retryButton">New Game / Retry</button>
-        <button class="btn btn-secondary" id="overShopButton">★ Forge Shop</button>
-        <button class="btn btn-link" id="overHomeButton">Home</button>
+        <button class="btn btn-primary" id="retryButton" type="button">New Game / Retry</button>
+        <button class="btn btn-secondary" id="overShopButton" type="button">
+          <svg class="ui-icon ui-icon-sm"><use href="#icon-star"/></svg>
+          <span>Forge Shop</span>
+        </button>
+        <button class="btn btn-link" id="overHomeButton" type="button">Home</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="privacyOverlay" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+      <div class="modal privacy-modal">
+        <div class="modal-icon" aria-hidden="true">
+          <svg class="ui-icon ui-icon-xl"><use href="#icon-shield"/></svg>
+        </div>
+        <h2 id="privacyTitle">Privacy Notice</h2>
+        <div class="privacy-copy">
+          <p>Shape Forge saves your best score, Forge Stars, shop items, theme, and audio/haptic preferences locally on this device.</p>
+          <p>An active internet connection is required to play. Progress saves locally on this device without user accounts.</p>
+          <p>Android builds include Google Mobile Ads (currently configured in test mode with UMP consent checks). Use <strong>Settings → Ad privacy options</strong> when available to manage ad consent preferences.</p>
+        </div>
+        <button class="btn btn-primary" id="closePrivacyButton" type="button">Close</button>
       </div>
     </div>
   </main>
+
   <audio id="forgeMusic" loop preload="auto" aria-hidden="true">
     <source src="./assets/audio/forge-loop.ogg" type="audio/ogg">
     <source src="./assets/audio/forge-loop.mp3" type="audio/mpeg">

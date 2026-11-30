@@ -13,6 +13,7 @@ export class ScreenManager {
   constructor() {
     this.screen = "splash";
     this.missionsOpen = false;
+    this.privacyOpen = false;
     this.toastTimeout = null;
     this.canvas = $("gameCanvas");
   }
@@ -27,9 +28,11 @@ export class ScreenManager {
 
   hideOverlays() {
     this.missionsOpen = false;
+    this.privacyOpen = false;
     $("pauseOverlay").classList.remove("visible");
     $("overOverlay").classList.remove("visible");
     $("missionsOverlay").classList.remove("visible");
+    $("privacyOverlay")?.classList.remove("visible");
     $("toast").classList.remove("visible");
     if (this.toastTimeout !== null) {
       clearTimeout(this.toastTimeout);
@@ -76,7 +79,7 @@ export class ScreenManager {
       const title = document.createElement("strong");
       title.textContent = mission.title;
       const counter = document.createElement("span");
-      counter.textContent = done ? "★ COMPLETE" : `${progress}/${mission.target}`;
+      counter.textContent = done ? "COMPLETE (+1 Star)" : `${progress}/${mission.target}`;
       const heading = document.createElement("div");
       heading.className = "mission-item-heading";
       heading.append(title, counter);
@@ -100,11 +103,20 @@ export class ScreenManager {
     $("buyHammer").disabled = shop.stars < CONFIG.shop.hammerCost;
     $("buyShuffle").disabled = shop.stars < CONFIG.shop.shuffleCost;
     $("buyCrystal").disabled = !shop.crystalUnlocked && shop.stars < CONFIG.shop.crystalCost;
-    $("buyCrystal").textContent = !shop.crystalUnlocked ? `★ ${CONFIG.shop.crystalCost}` : shop.activeTheme === "crystal" ? "Equipped" : "Equip";
+    const crystalLabel = $("buyCrystalText");
+    const crystalIcon = $("buyCrystalIcon");
+    if (crystalLabel && crystalIcon) {
+      crystalIcon.style.display = shop.crystalUnlocked ? "none" : "";
+      crystalLabel.textContent = !shop.crystalUnlocked
+        ? String(CONFIG.shop.crystalCost)
+        : shop.activeTheme === "crystal" ? "Equipped" : "Equip";
+    } else {
+      $("buyCrystal").textContent = !shop.crystalUnlocked ? `${CONFIG.shop.crystalCost}` : shop.activeTheme === "crystal" ? "Equipped" : "Equip";
+    }
     $("buyCrystal").disabled ||= shop.crystalUnlocked && shop.activeTheme === "crystal";
     $("shopCrystalStatus").textContent = shop.crystalUnlocked ? "Permanently unlocked" : "Locked";
     $("useClassicTheme").disabled = shop.activeTheme === "classic";
-    $("useClassicTheme").textContent = shop.activeTheme === "classic" ? "Classic Theme Equipped ✓" : "Use Classic Theme";
+    $("useClassicTheme").textContent = shop.activeTheme === "classic" ? "Classic Theme Equipped" : "Use Classic Theme";
     $("app").classList.toggle("theme-crystal", shop.activeTheme === "crystal");
   }
 
@@ -112,7 +124,7 @@ export class ScreenManager {
     $("hammerButton").classList.toggle("selected-tool", active);
     $("hammerButton").setAttribute("aria-pressed", String(active));
     $("controlHint").textContent = active
-      ? "HAMMER: Tap an occupied square to remove it · Tap Hammer again to cancel"
+      ? "HAMMER: Tap an occupied cell to clear · Tap Hammer to cancel"
       : "Drag to the grid · Or tap a block, then tap the grid";
   }
 
@@ -132,6 +144,18 @@ export class ScreenManager {
     this.missionsOpen = false;
     $("missionsOverlay").classList.remove("visible");
     this.focusCanvas();
+  }
+
+  showPrivacy() {
+    this.privacyOpen = true;
+    $("privacyOverlay").classList.add("visible");
+    $("closePrivacyButton").focus({ preventScroll: true });
+  }
+
+  hidePrivacy() {
+    this.privacyOpen = false;
+    $("privacyOverlay").classList.remove("visible");
+    $("privacyButton")?.focus({ preventScroll: true });
   }
 
   notify(message) {
@@ -158,7 +182,7 @@ export class ScreenManager {
   showGameOver(game) {
     $("finalScore").textContent = formatScore(game.score);
     $("finalBest").textContent = formatScore(game.best);
-    $("endMissions").textContent = `Missions ${game.missions.completedCount}/${CONFIG.miniMissions.length} · ★ ${game.missions.totalStars} Stars in wallet`;
+    $("endMissions").textContent = `Missions ${game.missions.completedCount}/${CONFIG.miniMissions.length} · ${game.missions.totalStars} Forge Stars in wallet`;
     $("overSubtitle").textContent = game.score > 0 && game.score === game.best
       ? "A brilliant new best!" : "The board is full. Ready to forge again?";
     $("overOverlay").classList.add("visible");
@@ -191,6 +215,8 @@ export class ScreenManager {
     click("buyCrystal", () => actions.buy("crystal"));
     click("useClassicTheme", () => actions.equip("classic"));
     click("settingsBack", actions.menu);
+    click("privacyButton", actions.openPrivacy);
+    click("closePrivacyButton", actions.closePrivacy);
     click("pauseButton", actions.pause);
     click("missionsButton", actions.missions);
     click("closeMissionsButton", actions.closeMissions);

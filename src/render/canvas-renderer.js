@@ -4,14 +4,21 @@ import { CONFIG } from "../config.js";
 
 const SIZE = CONFIG.gridSize;
 
-// One canvas and one requestAnimationFrame loop; no per-frame sprites or arrays.
+// Single-canvas renderer with cached static board layer and on-demand + effect-driven RAF.
 export class CanvasRenderer {
   constructor(canvas, boardWrap, game) {
     this.canvas = canvas;
     this.boardWrap = boardWrap;
     this.game = game;
     this.palette = CONFIG.colors;
-    this.ctx = canvas.getContext("2d", { alpha: false });
+    this.themeName = "classic";
+    this.ctx = canvas.getContext("2d", { alpha: true });
+    this.boardCache = typeof document !== "undefined" ? document.createElement("canvas") : null;
+    this.boardCtx = this.boardCache ? this.boardCache.getContext("2d") : null;
+    this.cachedRevision = -1;
+    this.cachedTheme = "";
+    this.cachedBoardSize = -1;
+    this.cachedRatio = 0;
     this.input = null;
     this.geo = {
       w: 0, h: 0, boardX: 0, boardY: 0, cell: 0,
@@ -36,30 +43,42 @@ export class CanvasRenderer {
     }));
     this.popupCursor = 0;
     this.reducedMotion = Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches);
+    this.active = false;
     this.rafHandle = 0;
     this.render = this.render.bind(this);
   }
 
   setTheme(theme) {
-    this.palette = theme === "crystal" ? CONFIG.crystalColors : CONFIG.colors;
+    this.themeName = theme === "crystal" ? "crystal" : "classic";
+    this.palette = this.themeName === "crystal" ? CONFIG.crystalColors : CONFIG.colors;
+    this.cachedRevision = -1;
+    this.scheduleFrame();
+  }
+
+  scheduleFrame() {
+    if (!this.active || !this.ctx) return;
+    if (!this.rafHandle) this.rafHandle = requestAnimationFrame(this.render);
   }
 
   powerEffect(details) {
     if (details.type === "hammer") {
-      this.spawnBurst(this.geo.boardX + (details.x + .5) * this.geo.cell,
-        this.geo.boardY + (details.y + .5) * this.geo.cell, "#ffe493", 24);
+      this.spawnBurst(this.geo.boardX + (details.x + 0.5) * this.geo.cell,
+        this.geo.boardY + (details.y + 0.5) * this.geo.cell, "#ffe493", 24);
     } else if (details.type === "shuffle") {
-      this.spawnBurst(this.geo.w / 2, this.geo.trayY + this.geo.trayH / 2, "#bcffff", 32);
+      this.spawnBurst(this.geo.w / 2, this.geo.trayY + this.geo.trayH / 2, "#bcffff", 28);
     }
+    this.scheduleFrame();
   }
 
   start() {
     if (!this.ctx) return;
+    this.active = true;
     this.resize();
-    if (!this.rafHandle) this.rafHandle = requestAnimationFrame(this.render);
+    this.scheduleFrame();
   }
 
   stop() {
+    this.active = false;
     if (this.rafHandle) cancelAnimationFrame(this.rafHandle);
     this.rafHandle = 0;
   }
@@ -68,8 +87,10 @@ export class CanvasRenderer {
     this.flashStarted = -9999;
     this.flashRows = this.flashCols = 0;
     this.placementAt = -9999;
+    this.cachedRevision = -1;
     for (let i = 0; i < this.particles.length; i++) this.particles[i].start = -9999;
     for (let i = 0; i < this.popups.length; i++) this.popups[i].start = -9999;
+    this.scheduleFrame();
   }
 
   spawnBurst(x, y, color, count = 10) {
@@ -88,6 +109,7 @@ export class CanvasRenderer {
       item.size = 2 + Math.random() * 3.5;
       item.color = color;
     }
+    this.scheduleFrame();
   }
 
   impact({ piece, x, y, pointsEarned, multiplier }) {
@@ -110,6 +132,7 @@ export class CanvasRenderer {
     popup.start = performance.now();
     popup.label = `+${pointsEarned}${multiplier > 1 ? " ×2" : ""}`;
     popup.color = multiplier > 1 ? "#ffdd87" : "#d2ffe9";
+    this.scheduleFrame();
   }
 
   feverPulse(state) {
@@ -118,6 +141,7 @@ export class CanvasRenderer {
       this.spawnBurst(geo.boardX + geo.boardSize / 2,
         geo.boardY + geo.boardSize / 2, "#ffe09a", 30);
     }
+    this.scheduleFrame();
   }
 
   missionBurst() {
@@ -132,15 +156,16 @@ export class CanvasRenderer {
     for (let row = 0; row < SIZE; row++) {
       if (rowBits & (1 << row)) {
         this.spawnBurst(geo.boardX + geo.boardSize / 2,
-          geo.boardY + (row + .5) * geo.cell, "#b7ffe0", 9);
+          geo.boardY + (row + 0.5) * geo.cell, "#b7ffe0", 9);
       }
     }
     for (let col = 0; col < SIZE; col++) {
       if (colBits & (1 << col)) {
-        this.spawnBurst(geo.boardX + (col + .5) * geo.cell,
+        this.spawnBurst(geo.boardX + (col + 0.5) * geo.cell,
           geo.boardY + geo.boardSize / 2, "#ffd986", 9);
       }
     }
+    this.scheduleFrame();
   }
 
   resize() {
@@ -166,10 +191,11 @@ export class CanvasRenderer {
     geo.trayH = Math.max(70, Math.min(trayH, geo.h - geo.trayY - 4));
     geo.trayX = 16;
     geo.slotW = (geo.w - 32 - 2 * geo.slotGap) / CONFIG.piecesPerSet;
+    this.cachedRevision = -1;
+    this.scheduleFrame();
   }
 
-  rounded(x, y, width, height, radius) {
-    const ctx = this.ctx;
+  roundedPath(ctx, x, y, width, height, radius) {
     const r = Math.max(0, Math.min(radius, width / 2, height / 2));
     ctx.beginPath();
     ctx.moveTo(x + r, y);
@@ -184,28 +210,134 @@ export class CanvasRenderer {
     ctx.closePath();
   }
 
-  tile(x, y, size, colorIndex, opacity = 1, invalid = false) {
-    const ctx = this.ctx;
-    const inset = Math.max(1, Math.min(CONFIG.tileInset, size * 0.09));
+  tile(ctx, x, y, size, colorIndex, opacity = 1, invalid = false) {
+    const inset = Math.max(1, Math.min(CONFIG.tileInset, size * 0.085));
     const px = x + inset;
     const py = y + inset;
     const tileSize = Math.max(1, size - 2 * inset);
+    const radius = Math.max(2, size * 0.19);
     const colors = this.palette.pieces[colorIndex - 1];
     ctx.globalAlpha = opacity;
     ctx.fillStyle = invalid ? this.palette.invalid : colors.main;
-    this.rounded(px, py, tileSize, tileSize, Math.max(2, size * 0.18));
+    this.roundedPath(ctx, px, py, tileSize, tileSize, radius);
     ctx.fill();
-    if (!invalid && size >= 11) {
-      ctx.fillStyle = colors.shine;
-      this.rounded(px + tileSize * 0.12, py + tileSize * 0.1,
-        tileSize * 0.76, Math.max(2, tileSize * 0.12), tileSize * 0.05);
-      ctx.fill();
-      ctx.fillStyle = "#08132b18";
-      this.rounded(px + tileSize * 0.12, py + tileSize * 0.77,
-        tileSize * 0.76, Math.max(2, tileSize * 0.08), tileSize * 0.04);
-      ctx.fill();
+
+    if (size >= 11) {
+      if (!invalid) {
+        // Forged 3D bevel: crisp top specular highlight + subtle bottom depth + inner jewel facet
+        ctx.fillStyle = colors.shine;
+        this.roundedPath(ctx, px + tileSize * 0.11, py + tileSize * 0.09,
+          tileSize * 0.78, Math.max(2, tileSize * 0.14), tileSize * 0.06);
+        ctx.fill();
+
+        ctx.fillStyle = "rgba(8, 17, 42, 0.2)";
+        this.roundedPath(ctx, px + tileSize * 0.08, py + tileSize * 0.77,
+          tileSize * 0.84, Math.max(2, tileSize * 0.14), tileSize * 0.05);
+        ctx.fill();
+
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.24)";
+        ctx.lineWidth = Math.max(0.8, size * 0.032);
+        this.roundedPath(ctx, px + 0.5, py + 0.5, tileSize - 1, tileSize - 1, Math.max(1.5, radius - 0.5));
+        ctx.stroke();
+      } else {
+        ctx.strokeStyle = "rgba(255, 224, 232, 0.75)";
+        ctx.lineWidth = Math.max(1, size * 0.045);
+        this.roundedPath(ctx, px + 0.5, py + 0.5, tileSize - 1, tileSize - 1, Math.max(1.5, radius - 0.5));
+        ctx.stroke();
+      }
     }
     ctx.globalAlpha = 1;
+  }
+
+  ensureBoardCache() {
+    const geo = this.geo;
+    const ratio = Math.min(window.devicePixelRatio || 1, CONFIG.maxPixelRatio);
+    const revision = this.game.boardRevision ?? 0;
+    if (!this.boardCache || !this.boardCtx) return false;
+    if (this.cachedRevision === revision &&
+        this.cachedTheme === this.themeName &&
+        this.cachedBoardSize === geo.boardSize &&
+        this.cachedRatio === ratio) {
+      return true;
+    }
+
+    const pad = 10;
+    const cacheCssSize = geo.boardSize + pad * 2;
+    this.boardCache.width = Math.max(1, Math.round(cacheCssSize * ratio));
+    this.boardCache.height = Math.max(1, Math.round(cacheCssSize * ratio));
+    const bctx = this.boardCtx;
+    bctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    bctx.clearRect(0, 0, cacheCssSize, cacheCssSize);
+
+    // Outer recessed forge chassis
+    bctx.fillStyle = this.palette.board;
+    this.roundedPath(bctx, 2, 2, geo.boardSize + 16, geo.boardSize + 16, 18);
+    bctx.fill();
+    bctx.strokeStyle = this.palette.border;
+    bctx.lineWidth = 1.6;
+    bctx.stroke();
+
+    const cell = geo.cell;
+    for (let row = 0; row < SIZE; row++) {
+      for (let column = 0; column < SIZE; column++) {
+        const px = pad + column * cell;
+        const py = pad + row * cell;
+        bctx.fillStyle = (column + row) % 2 ? this.palette.grid : this.palette.gridAlt;
+        this.roundedPath(bctx, px + 1.5, py + 1.5, cell - 3, cell - 3, Math.max(2, cell * 0.14));
+        bctx.fill();
+        // Subtle recessed inner bevel at top of empty grid cell
+        if (cell >= 18) {
+          bctx.fillStyle = "rgba(5, 10, 24, 0.24)";
+          this.roundedPath(bctx, px + 2.5, py + 2, cell - 5, Math.max(1.5, cell * 0.08), Math.max(1, cell * 0.06));
+          bctx.fill();
+        }
+        const id = this.game.board.cells[row * SIZE + column];
+        if (id) this.tile(bctx, px, py, cell, id);
+      }
+    }
+
+    this.cachedRevision = revision;
+    this.cachedTheme = this.themeName;
+    this.cachedBoardSize = geo.boardSize;
+    this.cachedRatio = ratio;
+    return true;
+  }
+
+  previewClears(piece, px, py) {
+    let rowBits = 0;
+    let colBits = 0;
+    const cells = this.game.board.cells;
+    for (let row = 0; row < SIZE; row++) {
+      let full = true;
+      for (let col = 0; col < SIZE; col++) {
+        if (cells[row * SIZE + col]) continue;
+        let covered = false;
+        for (let k = 0; k < piece.points.length; k++) {
+          if (px + piece.points[k][0] === col && py + piece.points[k][1] === row) {
+            covered = true;
+            break;
+          }
+        }
+        if (!covered) { full = false; break; }
+      }
+      if (full) rowBits |= 1 << row;
+    }
+    for (let col = 0; col < SIZE; col++) {
+      let full = true;
+      for (let row = 0; row < SIZE; row++) {
+        if (cells[row * SIZE + col]) continue;
+        let covered = false;
+        for (let k = 0; k < piece.points.length; k++) {
+          if (px + piece.points[k][0] === col && py + piece.points[k][1] === row) {
+            covered = true;
+            break;
+          }
+        }
+        if (!covered) { full = false; break; }
+      }
+      if (full) colBits |= 1 << col;
+    }
+    return { rowBits, colBits };
   }
 
   drawBoard(now) {
@@ -216,57 +348,72 @@ export class CanvasRenderer {
     const y = geo.boardY;
     const cell = geo.cell;
     const size = geo.boardSize;
-    ctx.fillStyle = this.palette.board;
-    this.rounded(x - 7, y - 7, size + 14, size + 14, 17);
-    ctx.fill();
-    ctx.strokeStyle = this.palette.border;
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+
+    if (this.ensureBoardCache()) {
+      ctx.drawImage(this.boardCache, x - 10, y - 10, size + 20, size + 20);
+    }
+
     if (this.game.feverMoves > 0) {
       ctx.strokeStyle = "#ffce7a";
-      ctx.lineWidth = 2.4;
-      ctx.globalAlpha = .65 + .20 * Math.sin(now * .006);
-      this.rounded(x - 8.5, y - 8.5, size + 17, size + 17, 18);
+      ctx.lineWidth = 2.6;
+      ctx.globalAlpha = 0.65 + 0.22 * Math.sin(now * 0.006);
+      this.roundedPath(ctx, x - 9, y - 9, size + 18, size + 18, 19);
       ctx.stroke();
       ctx.globalAlpha = 1;
     }
-    for (let row = 0; row < SIZE; row++) {
-      for (let column = 0; column < SIZE; column++) {
-        const px = x + column * cell;
-        const py = y + row * cell;
-        ctx.fillStyle = (column + row) % 2 ? this.palette.grid : this.palette.gridAlt;
-        this.rounded(px + 1.5, py + 1.5, cell - 3, cell - 3, Math.max(2, cell * 0.13));
-        ctx.fill();
-        const id = this.game.board.cells[row * SIZE + column];
-        if (id) this.tile(px, py, cell, id);
-      }
-    }
+
     if (input && input.selected >= 0 && input.hovering && this.game.status === "playing") {
       const piece = this.game.pieces[input.selected];
       if (piece) {
         const valid = this.game.canPlace(piece, input.hoverX, input.hoverY);
+        if (valid) {
+          const preview = this.previewClears(piece, input.hoverX, input.hoverY);
+          if (preview.rowBits || preview.colBits) {
+            ctx.fillStyle = "rgba(115, 241, 197, 0.16)";
+            ctx.strokeStyle = "rgba(255, 224, 134, 0.78)";
+            ctx.lineWidth = 1.8;
+            for (let r = 0; r < SIZE; r++) {
+              if (preview.rowBits & (1 << r)) {
+                this.roundedPath(ctx, x + 1, y + r * cell + 1, size - 2, cell - 2, Math.max(3, cell * 0.15));
+                ctx.fill();
+                ctx.stroke();
+              }
+            }
+            for (let c = 0; c < SIZE; c++) {
+              if (preview.colBits & (1 << c)) {
+                this.roundedPath(ctx, x + c * cell + 1, y + 1, cell - 2, size - 2, Math.max(3, cell * 0.15));
+                ctx.fill();
+                ctx.stroke();
+              }
+            }
+          }
+        }
         for (let i = 0; i < piece.points.length; i++) {
           const xx = input.hoverX + piece.points[i][0];
           const yy = input.hoverY + piece.points[i][1];
           if (xx >= 0 && xx < SIZE && yy >= 0 && yy < SIZE) {
-            this.tile(x + xx * cell, y + yy * cell, cell, piece.color, 0.72, !valid);
+            this.tile(ctx, x + xx * cell, y + yy * cell, cell, piece.color, valid ? 0.72 : 0.62, !valid);
           }
         }
       }
     }
+
     if (input?.hammerMode && input.hovering && this.game.status === "playing" &&
         input.hoverX >= 0 && input.hoverX < SIZE && input.hoverY >= 0 && input.hoverY < SIZE) {
       const px = x + input.hoverX * cell;
       const py = y + input.hoverY * cell;
-      ctx.fillStyle = this.game.board.cells[input.hoverY * SIZE + input.hoverX] ? "#ffdb8055" : "#ff6d8a33";
-      ctx.fillRect(px + 2, py + 2, cell - 4, cell - 4);
-      ctx.strokeStyle = "#ffe096";
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(px + 2, py + 2, cell - 4, cell - 4);
+      const occupied = Boolean(this.game.board.cells[input.hoverY * SIZE + input.hoverX]);
+      ctx.fillStyle = occupied ? "rgba(255, 219, 128, 0.34)" : "rgba(255, 109, 138, 0.22)";
+      this.roundedPath(ctx, px + 2, py + 2, cell - 4, cell - 4, Math.max(2, cell * 0.15));
+      ctx.fill();
+      ctx.strokeStyle = occupied ? "#ffe096" : "#ff8da4";
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
     }
+
     const duration = (now - this.flashStarted) / CONFIG.lineFlashDuration;
     if (duration >= 0 && duration < 1) {
-      ctx.fillStyle = `rgba(191,255,223,${(1 - duration) * 0.34})`;
+      ctx.fillStyle = `rgba(191, 255, 223, ${(1 - duration) * 0.38})`;
       for (let row = 0; row < SIZE; row++) {
         if (this.flashRows & (1 << row)) ctx.fillRect(x, y + row * cell, size, cell);
       }
@@ -274,6 +421,21 @@ export class CanvasRenderer {
         if (this.flashCols & (1 << column)) ctx.fillRect(x + column * cell, y, cell, size);
       }
     }
+  }
+
+  hasActiveEffects(now) {
+    if (this.game.feverMoves > 0) return true;
+    if (now - this.flashStarted < CONFIG.lineFlashDuration) return true;
+    if (!this.reducedMotion) {
+      if (now - this.placementAt < CONFIG.placementGlowDuration) return true;
+      for (let i = 0; i < this.particles.length; i++) {
+        if (now - this.particles[i].start < CONFIG.particleLifetime) return true;
+      }
+    }
+    for (let i = 0; i < this.popups.length; i++) {
+      if (now - this.popups[i].start < CONFIG.popupLifetime) return true;
+    }
+    return false;
   }
 
   drawEffects(now) {
@@ -288,7 +450,7 @@ export class CanvasRenderer {
         const x = geo.boardX + this.placementX[i] * geo.cell;
         const y = geo.boardY + this.placementY[i] * geo.cell;
         const scale = t * 3;
-        this.rounded(x + 1 - scale, y + 1 - scale,
+        this.roundedPath(ctx, x + 1 - scale, y + 1 - scale,
           geo.cell - 2 + scale * 2, geo.cell - 2 + scale * 2, geo.cell * 0.18);
         ctx.stroke();
       }
@@ -303,7 +465,7 @@ export class CanvasRenderer {
         ctx.globalAlpha = (1 - t) * (1 - t);
         ctx.fillStyle = item.color;
         ctx.fillRect(item.x + item.vx * elapsed, item.y + item.vy * elapsed + 80 * elapsed * elapsed,
-          item.size * (1 - t * .5), item.size * (1 - t * .5));
+          item.size * (1 - t * 0.5), item.size * (1 - t * 0.5));
       }
       ctx.globalAlpha = 1;
     }
@@ -311,8 +473,8 @@ export class CanvasRenderer {
       const item = this.popups[i];
       t = (now - item.start) / CONFIG.popupLifetime;
       if (t < 0 || t >= 1) continue;
-      ctx.globalAlpha = t > .65 ? (1 - t) / .35 : 1;
-      ctx.font = `900 ${Math.min(19, Math.max(13, geo.cell * .47))}px system-ui, sans-serif`;
+      ctx.globalAlpha = t > 0.65 ? (1 - t) / 0.35 : 1;
+      ctx.font = `900 ${Math.min(19, Math.max(13, geo.cell * 0.47))}px system-ui, sans-serif`;
       ctx.textAlign = "center";
       ctx.lineWidth = 3.5;
       ctx.strokeStyle = "#0b1228";
@@ -332,32 +494,43 @@ export class CanvasRenderer {
       const y = geo.trayY;
       const piece = this.game.pieces[i];
       const active = input?.selected === i && this.game.status === "playing";
-      ctx.fillStyle = active ? "#263955" : "#192541";
-      this.rounded(x, y, geo.slotW, geo.trayH, 15);
+      ctx.fillStyle = active ? "rgba(38, 57, 89, 0.94)" : "rgba(23, 35, 65, 0.92)";
+      this.roundedPath(ctx, x, y, geo.slotW, geo.trayH, 16);
       ctx.fill();
-      ctx.strokeStyle = active ? this.palette.valid : "#344361";
-      ctx.lineWidth = active ? 2 : 1;
+      ctx.strokeStyle = active ? this.palette.valid : this.palette.border;
+      ctx.lineWidth = active ? 2 : 1.2;
       ctx.stroke();
-      ctx.font = `800 ${Math.max(9, Math.min(11, geo.w * 0.027))}px system-ui, sans-serif`;
+
+      ctx.font = `800 ${Math.max(9.5, Math.min(11, geo.w * 0.027))}px system-ui, sans-serif`;
       ctx.textAlign = "center";
-      ctx.fillStyle = active ? "#a9ffdc" : "#8899bc";
+      ctx.fillStyle = active ? "#b6ffe2" : "#9db0d4";
       ctx.fillText(piece ? `BLOCK ${i + 1}` : "PLACED", x + geo.slotW / 2, y + 17);
+
       if (!piece) {
-        ctx.font = "bold 21px system-ui";
-        ctx.fillStyle = "#526385";
-        ctx.fillText("✓", x + geo.slotW / 2, y + geo.trayH * 0.65);
+        const cx = x + geo.slotW / 2;
+        const cy = y + geo.trayH * 0.58;
+        ctx.strokeStyle = "#5f759c";
+        ctx.lineWidth = 2.6;
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(cx - 8, cy);
+        ctx.lineTo(cx - 2, cy + 6);
+        ctx.lineTo(cx + 9, cy - 6);
+        ctx.stroke();
         continue;
       }
+
       const previewTile = Math.max(7, Math.floor(Math.min(
         28, (geo.slotW - 17) / piece.w, (geo.trayH - 33) / piece.h
       )));
       const startX = x + (geo.slotW - piece.w * previewTile) / 2;
       const startY = y + 24 + Math.max(0, (geo.trayH - 32 - piece.h * previewTile) / 2);
       for (let j = 0; j < piece.points.length; j++) {
-        this.tile(startX + piece.points[j][0] * previewTile,
+        this.tile(ctx, startX + piece.points[j][0] * previewTile,
           startY + piece.points[j][1] * previewTile,
           previewTile, piece.color,
-          input?.dragging && input.selected === i ? 0.65 : 1);
+          input?.dragging && input.selected === i ? 0.52 : 1);
       }
     }
   }
@@ -368,26 +541,28 @@ export class CanvasRenderer {
     const piece = this.game.pieces[input.selected];
     if (!piece) return;
     const size = Math.min(this.geo.cell, 37);
-    const x = input.pointerX - piece.w * size / 2;
-    const y = input.pointerY - piece.h * size / 2;
+    const pt = typeof input.dragPoint === "function" ? input.dragPoint() : { x: input.pointerX, y: input.pointerY };
+    const x = pt.x - piece.w * size / 2;
+    const y = pt.y - piece.h * size / 2;
     for (let i = 0; i < piece.points.length; i++) {
-      this.tile(x + piece.points[i][0] * size,
-        y + piece.points[i][1] * size, size, piece.color, 0.86);
+      this.tile(this.ctx, x + piece.points[i][0] * size,
+        y + piece.points[i][1] * size, size, piece.color, 0.88);
     }
   }
 
   render(now) {
     this.rafHandle = 0;
-    if (!this.canvas.isConnected || !this.ctx) return;
+    if (!this.active || !this.canvas.isConnected || !this.ctx) return;
     const ctx = this.ctx;
-    ctx.fillStyle = this.game.shop.activeTheme === "crystal" ? "#0d253b" : "#0e162b";
-    ctx.fillRect(0, 0, this.geo.w, this.geo.h);
+    ctx.clearRect(0, 0, this.geo.w, this.geo.h);
     if (this.geo.cell > 0) {
       this.drawBoard(now);
       this.drawTray();
       this.drawEffects(now);
       this.drawDraggingPiece();
     }
-    this.rafHandle = requestAnimationFrame(this.render);
+    if (this.input?.dragging || this.hasActiveEffects(now)) {
+      this.rafHandle = requestAnimationFrame(this.render);
+    }
   }
 }

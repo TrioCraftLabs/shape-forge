@@ -4,7 +4,7 @@ import { CONFIG } from "../config.js";
 
 const SIZE = CONFIG.gridSize;
 
-// Touch-first controls with mouse and keyboard fallbacks.
+// Touch-first controls with multi-touch guard, touch lift offset, and mouse/keyboard fallbacks.
 export class InputController {
   constructor(canvas, game, renderer, ui, feedback, actions) {
     this.canvas = canvas;
@@ -16,6 +16,7 @@ export class InputController {
     this.selected = -1;
     this.dragging = false;
     this.dragPointerId = null;
+    this.pointerType = "mouse";
     this.pointerX = 0;
     this.pointerY = 0;
     this.hovering = false;
@@ -29,7 +30,10 @@ export class InputController {
     canvas.addEventListener("pointerup", (event) => this.finishDrag(event));
     canvas.addEventListener("pointercancel", (event) => this.onPointerCancel(event));
     canvas.addEventListener("pointerleave", () => {
-      if (!this.dragging && !this.keyMode) this.hovering = false;
+      if (!this.dragging && !this.keyMode) {
+        this.hovering = false;
+        this.renderer.scheduleFrame?.();
+      }
     });
     window.addEventListener("keydown", (event) => this.onKeyDown(event));
   }
@@ -38,9 +42,11 @@ export class InputController {
     this.selected = -1;
     this.dragging = false;
     this.dragPointerId = null;
+    this.pointerType = "mouse";
     this.hovering = false;
     this.keyMode = false;
     this.hammerMode = false;
+    this.renderer.scheduleFrame?.();
   }
 
   setHammerMode(active) {
@@ -52,6 +58,7 @@ export class InputController {
     this.hoverX = 3;
     this.hoverY = 3;
     this.ui.setHammerMode(this.hammerMode);
+    this.renderer.scheduleFrame?.();
   }
 
   tryHammer(x, y) {
@@ -66,12 +73,25 @@ export class InputController {
     this.dragging = false;
     this.dragPointerId = null;
     this.hovering = false;
+    this.renderer.scheduleFrame?.();
   }
 
   coords(event) {
     const rect = this.canvas.getBoundingClientRect();
     this.pointerX = event.clientX - rect.left;
     this.pointerY = event.clientY - rect.top;
+  }
+
+  dragLiftY(rawY = this.pointerY) {
+    if (!this.dragging || this.pointerType !== "touch") return 0;
+    const geo = this.renderer.geo;
+    if (rawY >= geo.trayY) return 0;
+    const maxLift = Math.round(Math.min(38, Math.max(18, geo.cell * 0.85)));
+    return Math.min(maxLift, Math.max(0, (geo.trayY - rawY) * 0.65));
+  }
+
+  dragPoint() {
+    return { x: this.pointerX, y: this.pointerY - this.dragLiftY(this.pointerY) };
   }
 
   insideBoard(x, y) {
@@ -91,14 +111,27 @@ export class InputController {
   }
 
   updateHover(x, y) {
-    if (this.selected < 0 || !this.game.pieces[this.selected] || !this.insideBoard(x, y)) {
+    const geo = this.renderer.geo;
+    const piece = this.selected >= 0 ? this.game.pieces[this.selected] : null;
+    if (!piece) {
       this.hovering = false;
       return;
     }
-    const geo = this.renderer.geo;
-    const piece = this.game.pieces[this.selected];
-    this.hoverX = Math.round((x - geo.boardX) / geo.cell - piece.w / 2);
-    this.hoverY = Math.round((y - geo.boardY) / geo.cell - piece.h / 2);
+    const topGrace = this.dragging && this.pointerType === "touch" ? geo.cell * 0.35 : 0;
+    const inX = x >= geo.boardX && x < geo.boardX + geo.boardSize;
+    const inY = y >= geo.boardY - topGrace && y < geo.boardY + geo.boardSize;
+    if (!inX || !inY) {
+      this.hovering = false;
+      return;
+    }
+    const candidateX = Math.round((x - geo.boardX) / geo.cell - piece.w / 2);
+    const candidateY = Math.round((y - geo.boardY) / geo.cell - piece.h / 2);
+    if (y < geo.boardY && candidateY !== 0) {
+      this.hovering = false;
+      return;
+    }
+    this.hoverX = candidateX;
+    this.hoverY = candidateY;
     this.hovering = true;
     this.keyMode = false;
   }
@@ -110,13 +143,16 @@ export class InputController {
       this.hovering = false;
       this.keyMode = false;
     }
+    this.renderer.scheduleFrame?.();
   }
 
   onPointerDown(event) {
     if (this.game.status !== "playing") return;
     event.preventDefault();
+    if (this.dragging && event.pointerId !== this.dragPointerId) return;
     this.feedback.unlockAudio();
     this.coords(event);
+    this.pointerType = event.pointerType || "mouse";
     if (this.hammerMode) {
       if (this.insideBoard(this.pointerX, this.pointerY)) {
         const geo = this.renderer.geo;
@@ -135,6 +171,7 @@ export class InputController {
       this.keyMode = false;
       try { this.canvas.setPointerCapture(event.pointerId); } catch (_) { /* Optional. */ }
       this.feedback.tone("place");
+      this.renderer.scheduleFrame?.();
     } else if (this.selected >= 0 && this.insideBoard(this.pointerX, this.pointerY)) {
       this.updateHover(this.pointerX, this.pointerY);
       this.attemptPlacement();
@@ -150,23 +187,30 @@ export class InputController {
         this.hoverX = Math.floor((this.pointerX - geo.boardX) / geo.cell);
         this.hoverY = Math.floor((this.pointerY - geo.boardY) / geo.cell);
         this.hovering = true;
-      } else this.hovering = false;
+      } else {
+        this.hovering = false;
+      }
+      this.renderer.scheduleFrame?.();
       return;
     }
     if (this.selected < 0) return;
     if (this.dragging && this.dragPointerId !== event.pointerId) return;
     this.coords(event);
-    this.updateHover(this.pointerX, this.pointerY);
+    const pt = this.dragPoint();
+    this.updateHover(pt.x, pt.y);
+    this.renderer.scheduleFrame?.();
   }
 
   finishDrag(event) {
     if (!this.dragging || this.dragPointerId !== event.pointerId) return;
     this.coords(event);
-    this.updateHover(this.pointerX, this.pointerY);
+    const pt = this.dragPoint();
+    this.updateHover(pt.x, pt.y);
     this.dragging = false;
     this.dragPointerId = null;
     if (this.hovering) this.attemptPlacement();
     try { this.canvas.releasePointerCapture(event.pointerId); } catch (_) { /* Optional. */ }
+    this.renderer.scheduleFrame?.();
   }
 
   onPointerCancel(event) {
@@ -175,7 +219,7 @@ export class InputController {
   }
 
   onKeyDown(event) {
-    if (this.ui.screen !== "game") return;
+    if (this.ui.screen !== "game" || this.ui.privacyOpen) return;
     const key = event.key;
     if (this.game.status === "playing" && key.toLowerCase() === "h") {
       event.preventDefault();
@@ -194,6 +238,7 @@ export class InputController {
         this.hoverX = Math.max(0, Math.min(SIZE - 1, this.hoverX + steps[key][0]));
         this.hoverY = Math.max(0, Math.min(SIZE - 1, this.hoverY + steps[key][1]));
         this.hovering = true;
+        this.renderer.scheduleFrame?.();
         return;
       }
       if (key === "Enter" || key === " ") {
@@ -224,6 +269,7 @@ export class InputController {
       this.keyMode = true;
       this.hoverX = Math.max(0, Math.min(SIZE - this.game.pieces[this.selected].w, 3));
       this.hoverY = Math.max(0, Math.min(SIZE - this.game.pieces[this.selected].h, 3));
+      this.renderer.scheduleFrame?.();
       return;
     }
     if (this.selected < 0) return;
@@ -254,5 +300,6 @@ export class InputController {
     this.hoverX = Math.max(0, Math.min(SIZE - piece.w, this.hoverX + dx));
     this.hoverY = Math.max(0, Math.min(SIZE - piece.h, this.hoverY + dy));
     this.keyMode = true;
+    this.renderer.scheduleFrame?.();
   }
 }

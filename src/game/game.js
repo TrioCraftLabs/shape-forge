@@ -37,11 +37,13 @@ export class ShapeForgeGame {
     this.feverMoves = 0;
     this.blocksPlaced = 0;
     this.linesCleared = 0;
+    this.boardRevision = 0;
     this.status = "menu";
   }
 
   start() {
     this.board.clear();
+    this.boardRevision++;
     this.score = 0;
     this.combo = 0;
     this.feverMeter = 0;
@@ -80,10 +82,11 @@ export class ShapeForgeGame {
     if (!this.board.cells[cellIndex]) return false;
     if (!this.shop.consume("hammer")) return false;
     this.board.cells[cellIndex] = 0;
+    this.boardRevision++;
     this.feedback?.tone("hammer");
     this.feedback?.vibrate(25);
     this.onPower({ type: "hammer", x, y });
-    this.onNotify("One cell removed! 🔨");
+    this.onNotify("Block removed with Magic Hammer!");
     this.onChange();
     return true;
   }
@@ -146,6 +149,7 @@ export class ShapeForgeGame {
     const activeFever = this.feverMoves > 0;
     const multiplier = activeFever ? CONFIG.feverMultiplier : 1;
     const result = this.board.placeAndClear(piece, x, y);
+    this.boardRevision++;
     const placedPoints = piece.points.length * CONFIG.scorePerCell;
     this.blocksPlaced++;
     this.linesCleared += result.lines;

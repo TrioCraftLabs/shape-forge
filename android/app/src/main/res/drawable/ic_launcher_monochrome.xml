@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Hammer head & handle silhouette -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M56,28 L66,24 L72,33 L62,40 L52,35 Z M66,28 L79,22 L82,27 L69,33 Z" />
+    <!-- Center L-block puzzle piece -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M41,40 h12 v12 h12 v12 h-24 z" />
+    <!-- Left 2x2 cube accent -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M29,46 h9 v9 h-9 z" />
+    <!-- Right T-block accent -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M67,46 h12 v6 h-4 v5 h-4 v-5 h-4 z" />
+    <!-- Forge Anvil base -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,67 h40 l-5,6 h-10 l4,7 h-18 l4,-7 h-10 z" />
+</vector>
