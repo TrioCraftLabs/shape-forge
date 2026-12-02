@@ -53,6 +53,30 @@
     <symbol id="icon-check" viewBox="0 0 24 24">
       <path d="M5.5 12.5l4.2 4.2 8.8-9.2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
     </symbol>
+    <symbol id="icon-flame" viewBox="0 0 24 24">
+      <path d="M12.6 2.8c.7 3.1-.8 5.2-2.6 6.8-1.4 1.3-2.5 2.7-2.5 4.7a4.5 4.5 0 0 0 9 0c0-2.6-1.4-4.7-2.4-6.2-.5 1.4-1.5 2.2-2.5 2.5.8-2.1 1.6-4.5 1-7.8z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-blueprint" viewBox="0 0 24 24">
+      <rect x="4" y="4" width="16" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M4 10h16M4 15h16M10 4v16M15 4v16" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".75"/>
+    </symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24">
+      <rect x="3.5" y="5" width="17" height="15.5" rx="3" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M3.5 9.5h17M8 3.2v3.3M16 3.2v3.3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-share" viewBox="0 0 24 24">
+      <circle cx="17.5" cy="5.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="6.5" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <circle cx="17.5" cy="18.5" r="2.5" fill="none" stroke="currentColor" stroke-width="2"/>
+      <path d="M8.7 10.8l6.6-4M8.7 13.2l6.6 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
+    <symbol id="icon-bolt" viewBox="0 0 24 24">
+      <path d="M13.2 2.5L5.5 13h5.7l-.4 8.5L18.5 11h-5.7l.4-8.5z" fill="currentColor"/>
+    </symbol>
+    <symbol id="icon-crown" viewBox="0 0 24 24">
+      <path d="M4 17.5L5.5 8l4.5 3.6L12 6l2 5.6L18.5 8l1.5 9.5H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+      <path d="M5 20h14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+    </symbol>
   </svg>
 
   <main class="app" id="app">
@@ -63,44 +87,104 @@
       <div class="loading-label">FORGING YOUR BOARD</div>
     </section>
 
-    <section class="screen center-screen" id="menu" aria-label="Main menu">
-      <div class="menu-body">
-        <img class="brand-art" src="./assets/images/shape-forge-logo.webp" alt="Shape Forge" width="250" height="250">
-        <div class="hero-eyebrow">Think · Place · Clear</div>
-        <p class="subheading">Fit forged blocks onto the 8×8 grid, clear lines, and unleash Forge Fever.</p>
+    <section class="screen lobby-screen" id="menu" aria-label="Main menu">
+      <div class="lobby-backdrop" aria-hidden="true">
+        <div class="lobby-grid-floor"></div>
+      </div>
 
-        <div class="best-card">
-          <div class="best-badge" aria-hidden="true">
-            <svg class="ui-icon"><use href="#icon-trophy"/></svg>
-          </div>
-          <div class="best-copy">
-            <small>PERSONAL BEST</small>
+      <header class="lobby-top-bar" id="menuTopBar">
+        <button class="lobby-gear-btn" id="settingsButton" type="button" aria-label="Settings">
+          <svg class="ui-icon"><use href="#icon-settings"/></svg>
+        </button>
+        <div class="lobby-currencies">
+          <div class="lobby-pill" id="menuBestPill" title="Personal Best Score">
+            <span class="lobby-pill-icon lobby-pill-trophy" aria-hidden="true">
+              <svg class="ui-icon ui-icon-xs"><use href="#icon-trophy"/></svg>
+            </span>
             <strong id="menuBest">0</strong>
           </div>
-          <div class="wallet-chip" aria-live="polite" title="Earned in Mini-Missions and spent in Forge Shop">
-            <svg class="ui-icon ui-icon-sm"><use href="#icon-star"/></svg>
+          <button class="lobby-pill lobby-pill-stars" id="menuStarsPill" type="button" aria-label="Forge Stars wallet, open Forge Shop">
+            <span class="lobby-pill-icon lobby-pill-star" aria-hidden="true">
+              <svg class="ui-icon ui-icon-xs"><use href="#icon-star"/></svg>
+            </span>
             <strong id="menuStars">0</strong>
-            <span>Stars</span>
-          </div>
+            <span class="lobby-pill-plus" aria-hidden="true">+</span>
+          </button>
         </div>
-        <div class="wallet-hint">Earn Forge Stars in Mini-Missions · Spend in Forge Shop</div>
+      </header>
 
-        <div class="menu-buttons">
-          <button class="btn btn-primary btn-wide" id="playButton" type="button">
-            <svg class="ui-icon"><use href="#icon-play"/></svg>
-            <span>Play Game</span>
+      <div class="lobby-hero-head">
+        <img class="brand-art" src="./assets/images/shape-forge-logo.webp" alt="Shape Forge" width="250" height="250">
+        <div class="hero-eyebrow">Think · Place · Clear</div>
+      </div>
+
+      <div class="lobby-stage" id="menuStage">
+        <div class="lobby-rail lobby-rail-left">
+          <button class="lobby-tile lobby-tile-warm" id="dailyButton" type="button">
+            <span class="ready-dot" id="dailyBadge" hidden></span>
+            <span class="lobby-tile-icon" aria-hidden="true">
+              <svg class="ui-icon"><use href="#icon-flame"/></svg>
+            </span>
+            <span class="lobby-tile-label">DAILY</span>
+            <small class="lobby-tile-sub" id="lobbyStreakMeta">Streak</small>
           </button>
-          <button class="btn btn-shop btn-wide" id="shopButton" type="button">
-            <svg class="ui-icon"><use href="#icon-star"/></svg>
-            <span>Forge Shop</span>
+          <button class="lobby-tile lobby-tile-cyan" id="dailyBlueprintButton" type="button">
+            <span class="lobby-tile-icon" aria-hidden="true">
+              <svg class="ui-icon"><use href="#icon-calendar"/></svg>
+            </span>
+            <span class="lobby-tile-label">PUZZLE</span>
+            <small class="lobby-tile-sub" id="dailyBlueprintMeta">+5 Stars</small>
           </button>
-          <button class="btn btn-secondary btn-wide" id="settingsButton" type="button">
-            <svg class="ui-icon"><use href="#icon-settings"/></svg>
-            <span>Settings</span>
+        </div>
+
+        <div class="lobby-showcase" id="lobbyShowcase" aria-hidden="true">
+          <div class="showcase-halo"></div>
+          <div class="showcase-cluster">
+            <div class="showcase-piece piece-a">
+              <span></span><span></span>
+              <span></span><i class="empty"></i>
+            </div>
+            <div class="showcase-piece piece-b">
+              <span class="sp-star"></span><span></span>
+              <span></span><span></span>
+            </div>
+            <div class="showcase-piece piece-c">
+              <span></span><span class="sp-ember"></span><span></span>
+            </div>
+          </div>
+          <div class="showcase-pedestal"></div>
+        </div>
+
+        <div class="lobby-rail lobby-rail-right">
+          <button class="lobby-tile lobby-tile-gold" id="shopButton" type="button">
+            <span class="lobby-tile-icon" aria-hidden="true">
+              <svg class="ui-icon"><use href="#icon-crystal"/></svg>
+            </span>
+            <span class="lobby-tile-label">SHOP</span>
+            <small class="lobby-tile-sub" id="lobbyThemeMeta">Themes</small>
+          </button>
+          <button class="lobby-tile lobby-tile-violet" id="blueprintsButton" type="button">
+            <span class="lobby-tile-icon" aria-hidden="true">
+              <svg class="ui-icon"><use href="#icon-blueprint"/></svg>
+            </span>
+            <span class="lobby-tile-label">TRIALS</span>
+            <small class="lobby-tile-sub" id="blueprintsMeta">0/15</small>
           </button>
         </div>
       </div>
-      <div class="menu-footer">ONLINE PUZZLE · ORIGINAL ART</div>
+
+      <div class="lobby-dock">
+        <div class="mode-pill" id="modeTogglePill" role="radiogroup" aria-label="Game Mode">
+          <button class="mode-pill-opt active" id="modeOptEndless" type="button" role="radio" aria-checked="true" data-mode="endless">ENDLESS</button>
+          <button class="mode-pill-opt" id="modeOptDaily" type="button" role="radio" aria-checked="false" data-mode="daily">DAILY</button>
+          <button class="mode-pill-opt" id="modeOptTrials" type="button" role="radio" aria-checked="false" data-mode="trials">TRIALS</button>
+        </div>
+        <button class="btn btn-arcade btn-wide" id="playButton" type="button">
+          <svg class="ui-icon"><use href="#icon-play"/></svg>
+          <span id="playButtonLabel">PLAY ENDLESS</span>
+        </button>
+        <div class="menu-footer">ORIGINAL ART · FORGE FEVER EDITION</div>
+      </div>
     </section>
 
     <section class="screen shop-screen panel-screen" id="shop" aria-label="Forge Shop">
@@ -158,10 +242,54 @@
             <span id="buyCrystalText">30</span>
           </button>
         </article>
+        <article class="shop-item">
+          <div class="item-symbol symbol-molten" aria-hidden="true">
+            <svg class="ui-icon ui-icon-lg"><use href="#icon-flame"/></svg>
+          </div>
+          <div class="shop-item-copy">
+            <strong>Molten Core</strong>
+            <small>Volcanic forge grid with glowing magma blocks. Keep forever.</small>
+            <span id="shopMoltenStatus">Locked</span>
+          </div>
+          <button class="shop-buy" id="buyMolten" type="button">
+            <svg class="ui-icon ui-icon-xs" id="buyMoltenIcon" aria-hidden="true"><use href="#icon-star"/></svg>
+            <span id="buyMoltenText">45</span>
+          </button>
+        </article>
+        <article class="shop-item">
+          <div class="item-symbol symbol-cyber" aria-hidden="true">
+            <svg class="ui-icon ui-icon-lg"><use href="#icon-bolt"/></svg>
+          </div>
+          <div class="shop-item-copy">
+            <strong>Neon Forge</strong>
+            <small>Midnight electric grid with bright cyan and magenta tiles.</small>
+            <span id="shopCyberStatus">Locked</span>
+          </div>
+          <button class="shop-buy" id="buyCyber" type="button">
+            <svg class="ui-icon ui-icon-xs" id="buyCyberIcon" aria-hidden="true"><use href="#icon-star"/></svg>
+            <span id="buyCyberText">60</span>
+          </button>
+        </article>
+        <article class="shop-item">
+          <div class="item-symbol symbol-obsidian" aria-hidden="true">
+            <svg class="ui-icon ui-icon-lg"><use href="#icon-crown"/></svg>
+          </div>
+          <div class="shop-item-copy">
+            <strong>Gilded Obsidian</strong>
+            <small>Brushed gold highlights over deep matte obsidian stone.</small>
+            <span id="shopObsidianStatus">Locked</span>
+          </div>
+          <button class="shop-buy" id="buyObsidian" type="button">
+            <svg class="ui-icon ui-icon-xs" id="buyObsidianIcon" aria-hidden="true"><use href="#icon-star"/></svg>
+            <span id="buyObsidianText">80</span>
+          </button>
+        </article>
       </div>
-      <button class="classic-theme-btn" id="useClassicTheme" type="button">Use Classic Theme</button>
-      <p class="shop-message" id="shopMessage" role="status" aria-live="polite"></p>
-      <button class="btn btn-secondary shop-close" id="shopClose" type="button">Back</button>
+      <div class="shop-footer">
+        <button class="classic-theme-btn" id="useClassicTheme" type="button">Use Classic Theme</button>
+        <p class="shop-message" id="shopMessage" role="status" aria-live="polite"></p>
+        <button class="btn btn-secondary shop-close" id="shopClose" type="button">Back</button>
+      </div>
     </section>
 
     <section class="screen panel-screen" id="settings" aria-label="Settings">
@@ -247,16 +375,29 @@
           <span class="mission-stars" id="starCount">0</span>
         </button>
       </div>
+      <div class="blueprint-banner" id="blueprintBanner" hidden>
+        <span class="bp-title" id="blueprintTitle">Blueprint</span>
+        <span class="bp-stat">Targets: <strong id="blueprintTargets">0</strong></span>
+        <span class="bp-stat">Moves: <strong id="blueprintMoves">0</strong></span>
+      </div>
       <div class="power-toolbar" aria-label="Power-ups">
         <button class="tool-btn" id="hammerButton" type="button" aria-pressed="false">
           <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-hammer"/></svg>
           <span class="tool-label">Hammer</span>
           <span class="tool-count" id="hammerCount">0</span>
         </button>
+        <button class="tool-btn tool-ad" id="adHammerButton" type="button" hidden>
+          <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-hammer"/></svg>
+          <span>Free +1 Ad</span>
+        </button>
         <button class="tool-btn" id="shuffleButton" type="button">
           <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-shuffle"/></svg>
           <span class="tool-label">Shuffle</span>
           <span class="tool-count" id="shuffleCount">0</span>
+        </button>
+        <button class="tool-btn tool-ad" id="adShuffleButton" type="button" hidden>
+          <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-shuffle"/></svg>
+          <span>Free +1 Ad</span>
         </button>
         <button class="tool-btn tool-shop" id="gameShopButton" type="button">
           <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-star"/></svg>
@@ -317,14 +458,99 @@
           <div><small>FINAL SCORE</small><strong id="finalScore">0</strong></div>
           <div><small>YOUR BEST</small><strong id="finalBest">0</strong></div>
         </div>
+        <button class="btn btn-revive" id="reviveAdButton" type="button" hidden>
+          <svg class="ui-icon ui-icon-sm"><use href="#icon-bolt"/></svg>
+          <span>Watch Ad · Revive (Clear 2 Rows)</span>
+        </button>
         <button class="btn btn-secondary" id="rewardAdButton" type="button" hidden>Watch ad · +2 Forge Stars</button>
         <p id="rewardAdStatus" role="status" aria-live="polite"></p>
         <button class="btn btn-primary" id="retryButton" type="button">New Game / Retry</button>
-        <button class="btn btn-secondary" id="overShopButton" type="button">
-          <svg class="ui-icon ui-icon-sm"><use href="#icon-star"/></svg>
-          <span>Forge Shop</span>
-        </button>
+        <div class="modal-row-2">
+          <button class="btn btn-secondary" id="overShopButton" type="button">
+            <svg class="ui-icon ui-icon-sm"><use href="#icon-star"/></svg>
+            <span>Shop</span>
+          </button>
+          <button class="btn btn-secondary" id="shareResultButton" type="button">
+            <svg class="ui-icon ui-icon-sm"><use href="#icon-share"/></svg>
+            <span>Share</span>
+          </button>
+        </div>
         <button class="btn btn-link" id="overHomeButton" type="button">Home</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="winOverlay" role="dialog" aria-modal="true" aria-labelledby="winTitle">
+      <div class="modal">
+        <div class="modal-icon modal-icon-gold" aria-hidden="true">
+          <svg class="ui-icon ui-icon-xl"><use href="#icon-trophy"/></svg>
+        </div>
+        <h2 id="winTitle">Blueprint Forged!</h2>
+        <p id="winSubtitle">All target ore blocks cleared.</p>
+        <p class="end-missions" id="winStarsText">+3 Forge Stars Earned</p>
+        <div class="modal-stats">
+          <div><small>MOVES USED</small><strong id="winMoves">0</strong></div>
+          <div><small>SCORE</small><strong id="winScore">0</strong></div>
+        </div>
+        <button class="btn btn-primary" id="winNextButton" type="button">Next Trial</button>
+        <button class="btn btn-secondary" id="winShareButton" type="button">
+          <svg class="ui-icon ui-icon-sm"><use href="#icon-share"/></svg>
+          <span>Share Result</span>
+        </button>
+        <button class="btn btn-link" id="winHomeButton" type="button">Home</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="dailyOverlay" role="dialog" aria-modal="true" aria-labelledby="dailyTitle">
+      <div class="modal missions-modal">
+        <div class="missions-header">
+          <div><small class="eyebrow">DAILY REWARDS &amp; ORDERS</small><h2 id="dailyTitle">Daily Forge Hub</h2></div>
+          <div class="star-total">
+            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-flame"/></svg>
+            <span id="dailyStreakCount">0d</span>
+          </div>
+        </div>
+        <div class="streak-card">
+          <div class="streak-copy">
+            <strong id="streakHeadline">Day 1 Streak Reward</strong>
+            <small id="streakSubtext">Log in daily for escalating Forge Stars.</small>
+          </div>
+          <div class="streak-actions">
+            <button class="btn btn-primary btn-compact" id="claimStreakButton" type="button">Claim +1</button>
+            <button class="btn btn-revive btn-compact" id="streakAd2xButton" type="button" hidden>Ad · 2x</button>
+            <button class="btn btn-secondary btn-compact" id="streakSaveAdButton" type="button" hidden>Ad · Save Streak</button>
+          </div>
+        </div>
+        <div class="streak-pips" id="streakPips"></div>
+        <div class="daily-orders-head">
+          <strong>Daily Rotating Orders</strong>
+          <small id="masterChestStatus">Master Chest: +3 Stars</small>
+        </div>
+        <div id="dailyOrderList" class="mission-list"></div>
+        <div class="modal-row-2">
+          <button class="btn btn-shop" id="claimOrdersButton" type="button" disabled>Claim Ready</button>
+          <button class="btn btn-revive" id="ordersAd2xButton" type="button" hidden>Ad · 2x Claim</button>
+        </div>
+        <p id="dailyAdStatus" class="daily-ad-status" role="status" aria-live="polite"></p>
+        <button class="btn btn-secondary" id="closeDailyButton" type="button">Close</button>
+      </div>
+    </div>
+
+    <div class="overlay" id="blueprintsOverlay" role="dialog" aria-modal="true" aria-labelledby="blueprintsTitle">
+      <div class="modal blueprints-modal">
+        <div class="missions-header">
+          <div><small class="eyebrow">PUZZLE CHALLENGES</small><h2 id="blueprintsTitle">Blueprint Trials</h2></div>
+          <div class="star-total">
+            <svg class="ui-icon ui-icon-xs" aria-hidden="true"><use href="#icon-blueprint"/></svg>
+            <span id="blueprintsSolvedLabel">0/15</span>
+          </div>
+        </div>
+        <p class="mission-intro">Clear every gold-framed Target Ore block before running out of moves.</p>
+        <button class="btn btn-accent-cyan btn-wide" id="playDailyFromModalButton" type="button">
+          <svg class="ui-icon ui-icon-sm"><use href="#icon-calendar"/></svg>
+          <span id="dailyCardLabel">Daily Blueprint · +5 Stars</span>
+        </button>
+        <div id="blueprintGrid" class="blueprint-grid"></div>
+        <button class="btn btn-secondary" id="closeBlueprintsButton" type="button">Close</button>
       </div>
     </div>
 

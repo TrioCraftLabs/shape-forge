@@ -219,7 +219,7 @@ export class InputController {
   }
 
   onKeyDown(event) {
-    if (this.ui.screen !== "game" || this.ui.privacyOpen) return;
+    if (this.ui.screen !== "game" || this.ui.privacyOpen || this.ui.dailyOpen || this.ui.blueprintsOpen) return;
     const key = event.key;
     if (this.game.status === "playing" && key.toLowerCase() === "h") {
       event.preventDefault();

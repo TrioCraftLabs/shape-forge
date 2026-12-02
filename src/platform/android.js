@@ -11,6 +11,8 @@ export function registerAndroidBackButton({ ui, game, actions, isAdBusy = ()=>fa
     if (isNetworkBlocked()) return;
     if (isAdBusy()) { document.querySelector(".web-ad-dialog button:last-child")?.click(); return; }
     if (ui.privacyOpen) { actions.closePrivacy(); return; }
+    if (ui.dailyOpen) { actions.closeDaily(); return; }
+    if (ui.blueprintsOpen) { actions.closeBlueprints(); return; }
     if (ui.screen === "shop") { actions.closeShop(); return; }
     if (ui.missionsOpen) { actions.closeMissions(); return; }
     if (ui.screen === "settings") { actions.menu(); return; }

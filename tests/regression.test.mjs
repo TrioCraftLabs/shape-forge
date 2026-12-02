@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
+import { execFileSync } from "node:child_process";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { ShapeForgeGame } from "../src/game/game.js";
@@ -95,4 +96,80 @@ test("UI copy, Capacitor SystemBars config, and adaptive monochrome icon contrac
   assert.equal(cap.plugins?.SystemBars?.style, "DARK");
 
   assert.equal(existsSync(path.join(root, "android", "app", "src", "main", "res", "drawable", "ic_launcher_monochrome.xml")), true);
+});
+
+test("v1.6 UI contracts: overlays, revive/share/ad buttons, CSS themes, and zero raw emojis", () => {
+  const html = readFileSync(path.join(root, "index.html"), "utf8");
+  for (const id of [
+    "dailyButton",
+    "dailyBlueprintButton",
+    "blueprintsButton",
+    "dailyOverlay",
+    "blueprintsOverlay",
+    "winOverlay",
+    "reviveAdButton",
+    "shareResultButton",
+    "adHammerButton",
+    "adShuffleButton",
+    "buyMolten",
+    "buyCyber",
+    "buyObsidian"
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
+  }
+  assert.equal(/[\u{1F300}-\u{1FAFF}]/u.test(html), false, "index.html must not contain raw emojis");
+
+  const css = readFileSync(path.join(root, "styles", "main.css"), "utf8");
+  for (const cls of [".app.theme-molten", ".app.theme-cyber", ".app.theme-obsidian"]) {
+    assert.ok(css.includes(cls), `Missing ${cls} in main.css`);
+  }
+});
+
+test("game lobby layout contracts: top HUD bar, side rails, showcase, mode pill, and arcade CTA", () => {
+  const html = readFileSync(path.join(root, "index.html"), "utf8");
+  for (const id of [
+    "menuTopBar",
+    "menuBestPill",
+    "menuStarsPill",
+    "menuStage",
+    "lobbyShowcase",
+    "modeTogglePill",
+    "modeOptEndless",
+    "modeOptDaily",
+    "modeOptTrials",
+    "playButtonLabel"
+  ]) {
+    assert.ok(html.includes(`id="${id}"`), `Missing #${id} in index.html`);
+  }
+  const css = readFileSync(path.join(root, "styles", "main.css"), "utf8");
+  for (const cls of [".lobby-top-bar", ".lobby-stage", ".lobby-tile", ".mode-pill", ".btn-arcade"]) {
+    assert.ok(css.includes(cls), `Missing ${cls} in main.css`);
+  }
+});
+
+test("responsive sizing contracts: fluid clamp tokens, flex modal rows, pinned shop footer", () => {
+  const html = readFileSync(path.join(root, "index.html"), "utf8");
+  assert.ok(html.includes('class="shop-footer"'), "Expected .shop-footer in index.html");
+  const css = readFileSync(path.join(root, "styles", "main.css"), "utf8");
+  assert.ok(css.includes(".modal-row-2 {\n  display: flex;") || /\.modal-row-2\s*\{\s*display:\s*flex/.test(css), "Expected flex .modal-row-2 so single visible button spans full width");
+  assert.ok(/\.lobby-tile\s*\{[^}]*clamp\(/.test(css), "Expected fluid clamp() sizing on .lobby-tile");
+  assert.ok(/\.btn-arcade\s*\{[^}]*clamp\(/.test(css), "Expected fluid clamp() sizing on .btn-arcade");
+  assert.ok(/\.shop-items\s*\{[^}]*overflow-y:\s*auto/.test(css), "Expected scrollable .shop-items");
+});
+
+test("all ES modules under src/ pass node --check syntax validation", () => {
+  const stack = [path.join(root, "src")];
+  const files = [];
+  while (stack.length) {
+    const dir = stack.pop();
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) stack.push(full);
+      else if (entry.name.endsWith(".js")) files.push(full);
+    }
+  }
+  assert.ok(files.length >= 12);
+  for (const file of files) {
+    execFileSync(process.execPath, ["--check", file]);
+  }
 });

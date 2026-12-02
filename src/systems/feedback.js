@@ -12,6 +12,10 @@ const EFFECTS = Object.freeze({
   purchase: { notes: [523, 659, 784],     duration: 0.15,  spacing: 0.085, volume: 0.035, wave: "sine" },
   hammer:   { notes: [240, 150],          duration: 0.16,  spacing: 0.055, volume: 0.046, wave: "triangle" },
   shuffle:  { notes: [440, 587, 740],     duration: 0.11,  spacing: 0.046, volume: 0.030, wave: "triangle" },
+  blast:    { notes: [210, 160, 110],     duration: 0.22,  spacing: 0.048, volume: 0.048, wave: "sawtooth" },
+  anvil:    { notes: [660, 880, 1320],    duration: 0.18,  spacing: 0.065, volume: 0.040, wave: "sine" },
+  win:      { notes: [523, 659, 784, 1046], duration: 0.24, spacing: 0.085, volume: 0.042, wave: "triangle" },
+  revive:   { notes: [392, 523, 659, 784], duration: 0.19, spacing: 0.070, volume: 0.038, wave: "sine" },
   error:    { notes: [245, 207],          duration: 0.13,  spacing: 0.083, volume: 0.030, wave: "triangle" },
   gameOver: { notes: [392, 330, 262, 220],duration: 0.26, spacing: 0.120, volume: 0.028, wave: "sine" }
 });

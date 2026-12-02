@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { ShapeForgeGame } from "../src/game/game.js";
 import { ForgeShop } from "../src/systems/forge-shop.js";
 import { MiniMissions } from "../src/systems/mini-missions.js";
+import { CONFIG } from "../src/config.js";
 import { STORAGE_KEYS } from "../src/utils/storage.js";
 
 function withStorage(fn, entries = {}) {
@@ -138,4 +139,49 @@ test("hammer is never allowed after game over and shuffle cannot bypass pause", 
   assert.equal(game.useShuffle(), false);
   assert.equal(game.shop.hammers, 1);
   assert.equal(game.shop.shuffles, 1);
+}));
+
+test("config exposes specials registry, 5 themes, and storage keys", () => {
+  assert.deepEqual(CONFIG.specials, { NONE: 0, EMBER: 1, ANVIL: 2, RUNE: 3 });
+  assert.equal(CONFIG.themes.classic.cost, 0);
+  assert.equal(CONFIG.themes.crystal.cost, 30);
+  assert.equal(CONFIG.themes.molten.cost, 45);
+  assert.equal(CONFIG.themes.cyber.cost, 60);
+  assert.equal(CONFIG.themes.obsidian.cost, 80);
+  for (const key of ["classic", "crystal", "molten", "cyber", "obsidian"]) {
+    assert.equal(CONFIG.themes[key].palette.pieces.length, 6);
+  }
+  assert.equal(typeof STORAGE_KEYS.unlockedThemes, "string");
+  assert.equal(typeof STORAGE_KEYS.dailyState, "string");
+  assert.equal(typeof STORAGE_KEYS.blueprintProgress, "string");
+});
+
+test("shop supports molten, cyber, obsidian themes, corrupt theme storage, and ad tools", () => withStorage((map) => {
+  map.set(STORAGE_KEYS.unlockedThemes, "{corrupt");
+  map.set(STORAGE_KEYS.activeTheme, "obsidian");
+  const game = new ShapeForgeGame();
+  assert.equal(game.shop.activeTheme, "classic");
+  assert.equal(game.shop.equip("molten"), false);
+
+  game.missions.totalStars = 200;
+  assert.equal(game.buyItem("molten").ok, true);
+  assert.equal(game.shop.activeTheme, "molten");
+  assert.equal(game.shop.stars, 155);
+  assert.equal(game.buyItem("cyber").ok, true);
+  assert.equal(game.shop.stars, 95);
+  assert.equal(game.buyItem("obsidian").ok, true);
+  assert.equal(game.shop.stars, 15);
+  assert.equal(game.buyItem("molten").ok, false); // No duplicate purchase
+
+  const reopened = new ShapeForgeGame();
+  assert.equal(reopened.shop.isThemeUnlocked("molten"), true);
+  assert.equal(reopened.shop.isThemeUnlocked("cyber"), true);
+  assert.equal(reopened.shop.isThemeUnlocked("obsidian"), true);
+  assert.equal(reopened.shop.activeTheme, "obsidian");
+  assert.equal(reopened.equipTheme("crystal"), false);
+  assert.equal(reopened.equipTheme("molten"), true);
+
+  assert.equal(reopened.shop.grantAdTool("hammer"), true);
+  assert.equal(reopened.shop.grantAdTool("invalid"), false);
+  assert.equal(reopened.shop.hammers, 1);
 }));

@@ -1,8 +1,17 @@
 "use strict";
 
 import { CONFIG } from "../config.js";
+import { BLUEPRINT_LEVELS, formatDateKey, loadBlueprintProgress } from "../game/blueprints.js";
+import { DAILY_STREAK_REWARDS } from "../systems/daily-system.js";
 
 const $ = (id) => document.getElementById(id);
+
+const THEME_BUTTONS = [
+  { id: "crystal", btn: "buyCrystal", text: "buyCrystalText", icon: "buyCrystalIcon", status: "shopCrystalStatus" },
+  { id: "molten", btn: "buyMolten", text: "buyMoltenText", icon: "buyMoltenIcon", status: "shopMoltenStatus" },
+  { id: "cyber", btn: "buyCyber", text: "buyCyberText", icon: "buyCyberIcon", status: "shopCyberStatus" },
+  { id: "obsidian", btn: "buyObsidian", text: "buyObsidianText", icon: "buyObsidianIcon", status: "shopObsidianStatus" }
+];
 
 function formatScore(value) {
   return value.toLocaleString("en-US");
@@ -14,6 +23,10 @@ export class ScreenManager {
     this.screen = "splash";
     this.missionsOpen = false;
     this.privacyOpen = false;
+    this.dailyOpen = false;
+    this.blueprintsOpen = false;
+    this.lobbyMode = "endless";
+    this.nextTrialIndex = 0;
     this.toastTimeout = null;
     this.canvas = $("gameCanvas");
   }
@@ -29,9 +42,14 @@ export class ScreenManager {
   hideOverlays() {
     this.missionsOpen = false;
     this.privacyOpen = false;
+    this.dailyOpen = false;
+    this.blueprintsOpen = false;
     $("pauseOverlay").classList.remove("visible");
     $("overOverlay").classList.remove("visible");
+    $("winOverlay")?.classList.remove("visible");
     $("missionsOverlay").classList.remove("visible");
+    $("dailyOverlay")?.classList.remove("visible");
+    $("blueprintsOverlay")?.classList.remove("visible");
     $("privacyOverlay")?.classList.remove("visible");
     $("toast").classList.remove("visible");
     if (this.toastTimeout !== null) {
@@ -62,8 +80,65 @@ export class ScreenManager {
     $("shuffleCount").textContent = String(game.shop.shuffles);
     $("hammerButton").disabled = game.shop.hammers < 1;
     $("shuffleButton").disabled = game.shop.shuffles < 1;
+
+    const banner = $("blueprintBanner");
+    if (banner) {
+      const inBlueprint = game.mode !== "endless" && game.blueprint;
+      banner.hidden = !inBlueprint;
+      if (inBlueprint) {
+        $("blueprintTitle").textContent = game.mode === "daily"
+          ? `Daily: ${game.blueprint.name}`
+          : `#${game.blueprint.id} ${game.blueprint.name}`;
+        $("blueprintTargets").textContent = String(game.targetsRemaining);
+        $("blueprintMoves").textContent = String(game.movesLeft);
+      }
+    }
+
+    const bpProgress = loadBlueprintProgress();
+    const solvedCount = Object.keys(bpProgress.cleared).length;
+    const todaySolved = Boolean(bpProgress.dailyCleared[formatDateKey()]);
+    const nextIdx = BLUEPRINT_LEVELS.findIndex((lvl) => !Number.isFinite(bpProgress.cleared[String(lvl.id)]));
+    this.nextTrialIndex = nextIdx >= 0 ? nextIdx : 0;
+    if ($("blueprintsMeta")) $("blueprintsMeta").textContent = `${solvedCount}/${BLUEPRINT_LEVELS.length}`;
+    if ($("dailyBlueprintMeta")) $("dailyBlueprintMeta").textContent = todaySolved ? "Cleared" : "+5 Stars";
+    if ($("lobbyThemeMeta")) {
+      const themeName = CONFIG.themes[game.shop.activeTheme]?.name || "Themes";
+      $("lobbyThemeMeta").textContent = themeName.split(" ")[0];
+    }
+
+    const snap = game.daily?.getSnapshot?.();
+    if (snap) {
+      if ($("dailyBadge")) $("dailyBadge").hidden = !(snap.canClaimStreak || snap.unclaimedOrderStars > 0);
+      if ($("lobbyStreakMeta")) $("lobbyStreakMeta").textContent = snap.streak > 0 ? `${snap.streak}d Streak` : "Streak";
+    }
+
+    this.setLobbyMode(this.lobbyMode);
     this.refreshShop(game);
     this.refreshMissions(game);
+  }
+
+  setLobbyMode(mode) {
+    this.lobbyMode = mode === "daily" || mode === "trials" ? mode : "endless";
+    const opts = [
+      { id: "modeOptEndless", mode: "endless" },
+      { id: "modeOptDaily", mode: "daily" },
+      { id: "modeOptTrials", mode: "trials" }
+    ];
+    for (const opt of opts) {
+      const btn = $(opt.id);
+      if (!btn) continue;
+      const active = opt.mode === this.lobbyMode;
+      btn.classList.toggle("active", active);
+      btn.setAttribute("aria-checked", String(active));
+    }
+    const label = $("playButtonLabel");
+    if (label) {
+      label.textContent = this.lobbyMode === "daily"
+        ? "PLAY DAILY"
+        : this.lobbyMode === "trials"
+          ? `PLAY TRIAL #${this.nextTrialIndex + 1}`
+          : "PLAY ENDLESS";
+    }
   }
 
   refreshMissions(game) {
@@ -93,31 +168,6 @@ export class ScreenManager {
       item.append(heading, detail, track);
       list.appendChild(item);
     }
-  }
-
-  refreshShop(game) {
-    const shop = game.shop;
-    $("shopStars").textContent = String(shop.stars);
-    $("shopHammers").textContent = String(shop.hammers);
-    $("shopShuffles").textContent = String(shop.shuffles);
-    $("buyHammer").disabled = shop.stars < CONFIG.shop.hammerCost;
-    $("buyShuffle").disabled = shop.stars < CONFIG.shop.shuffleCost;
-    $("buyCrystal").disabled = !shop.crystalUnlocked && shop.stars < CONFIG.shop.crystalCost;
-    const crystalLabel = $("buyCrystalText");
-    const crystalIcon = $("buyCrystalIcon");
-    if (crystalLabel && crystalIcon) {
-      crystalIcon.style.display = shop.crystalUnlocked ? "none" : "";
-      crystalLabel.textContent = !shop.crystalUnlocked
-        ? String(CONFIG.shop.crystalCost)
-        : shop.activeTheme === "crystal" ? "Equipped" : "Equip";
-    } else {
-      $("buyCrystal").textContent = !shop.crystalUnlocked ? `${CONFIG.shop.crystalCost}` : shop.activeTheme === "crystal" ? "Equipped" : "Equip";
-    }
-    $("buyCrystal").disabled ||= shop.crystalUnlocked && shop.activeTheme === "crystal";
-    $("shopCrystalStatus").textContent = shop.crystalUnlocked ? "Permanently unlocked" : "Locked";
-    $("useClassicTheme").disabled = shop.activeTheme === "classic";
-    $("useClassicTheme").textContent = shop.activeTheme === "classic" ? "Classic Theme Equipped" : "Use Classic Theme";
-    $("app").classList.toggle("theme-crystal", shop.activeTheme === "crystal");
   }
 
   setHammerMode(active) {
@@ -179,28 +229,231 @@ export class ScreenManager {
     this.focusCanvas();
   }
 
-  showGameOver(game) {
-    $("finalScore").textContent = formatScore(game.score);
-    $("finalBest").textContent = formatScore(game.best);
-    $("endMissions").textContent = `Missions ${game.missions.completedCount}/${CONFIG.miniMissions.length} · ${game.missions.totalStars} Forge Stars in wallet`;
-    $("overSubtitle").textContent = game.score > 0 && game.score === game.best
-      ? "A brilliant new best!" : "The board is full. Ready to forge again?";
-    $("overOverlay").classList.add("visible");
-    $("retryButton").focus({ preventScroll: true });
-  }
-
   focusCanvas() {
     this.canvas.focus({ preventScroll: true });
   }
 
+  refreshShop(game) {
+    const shop = game.shop;
+    $("shopStars").textContent = String(shop.stars);
+    $("shopHammers").textContent = String(shop.hammers);
+    $("shopShuffles").textContent = String(shop.shuffles);
+    $("buyHammer").disabled = shop.stars < CONFIG.shop.hammerCost;
+    $("buyShuffle").disabled = shop.stars < CONFIG.shop.shuffleCost;
+
+    for (const entry of THEME_BUTTONS) {
+      const btn = $(entry.btn);
+      if (!btn) continue;
+      const theme = CONFIG.themes[entry.id];
+      const unlocked = shop.isThemeUnlocked(entry.id);
+      const equipped = shop.activeTheme === entry.id;
+      const label = $(entry.text);
+      const icon = $(entry.icon);
+      const status = $(entry.status);
+      if (icon) icon.style.display = unlocked ? "none" : "";
+      if (label) {
+        label.textContent = !unlocked ? String(theme.cost) : equipped ? "Equipped" : "Equip";
+      } else {
+        btn.textContent = !unlocked ? `${theme.cost}` : equipped ? "Equipped" : "Equip";
+      }
+      btn.disabled = (!unlocked && shop.stars < theme.cost) || (unlocked && equipped);
+      if (status) status.textContent = unlocked ? (equipped ? "Equipped" : "Unlocked") : "Locked";
+    }
+
+    $("useClassicTheme").disabled = shop.activeTheme === "classic";
+    $("useClassicTheme").textContent = shop.activeTheme === "classic" ? "Classic Theme Equipped" : "Use Classic Theme";
+    const app = $("app");
+    for (const key of Object.keys(CONFIG.themes)) {
+      if (key !== "classic") app.classList.toggle(`theme-${key}`, shop.activeTheme === key);
+    }
+  }
+
+  refreshDaily(game, adsAvailable = false) {
+    if (!game.daily || !$("dailyOverlay")) return;
+    const snap = game.daily.getSnapshot();
+    $("dailyStreakCount").textContent = `${snap.streak}d`;
+    const nextDay = (snap.streak % DAILY_STREAK_REWARDS.length) + 1;
+    const rewardWord = snap.nextStreakReward === 1 ? "Star" : "Stars";
+    $("streakHeadline").textContent = snap.canSaveStreak
+      ? `Save Your ${snap.previousStreak}-Day Streak!`
+      : snap.canClaimStreak
+        ? `Day ${nextDay} Reward (+${snap.nextStreakReward} ${rewardWord})`
+        : `Streak Active: ${snap.streak} Day${snap.streak === 1 ? "" : "s"}`;
+    $("streakSubtext").textContent = snap.canSaveStreak
+      ? "You missed a day. Watch an ad to restore your streak or claim Day 1."
+      : snap.canClaimStreak
+        ? "Claim daily Forge Stars or watch an ad to double them."
+        : "Come back tomorrow to extend your Forge Streak.";
+
+    const claimBtn = $("claimStreakButton");
+    claimBtn.disabled = !snap.canClaimStreak;
+    claimBtn.textContent = snap.canClaimStreak ? `Claim +${snap.nextStreakReward}` : "Claimed";
+    $("streakAd2xButton").hidden = !(snap.canClaimStreak && adsAvailable);
+    $("streakSaveAdButton").hidden = !(snap.canSaveStreak && adsAvailable);
+
+    const pips = $("streakPips");
+    pips.replaceChildren();
+    const activeIndex = snap.canClaimStreak ? snap.streak % 7 : Math.max(0, (snap.streak - 1) % 7);
+    for (let i = 0; i < DAILY_STREAK_REWARDS.length; i++) {
+      const pip = document.createElement("div");
+      const done = snap.canClaimStreak ? i < (snap.streak % 7) : i <= ((snap.streak - 1) % 7) && snap.streak > 0;
+      pip.className = `streak-pip${done ? " done" : (snap.canClaimStreak && i === activeIndex) ? " current" : ""}`;
+      const dayLabel = document.createElement("span");
+      dayLabel.textContent = `D${i + 1}`;
+      const val = document.createElement("strong");
+      val.textContent = `+${DAILY_STREAK_REWARDS[i]}`;
+      pip.append(dayLabel, val);
+      pips.appendChild(pip);
+    }
+
+    const list = $("dailyOrderList");
+    list.replaceChildren();
+    for (const order of snap.orders) {
+      const item = document.createElement("div");
+      item.className = `mission-item${order.completed ? " mission-done" : ""}`;
+      const heading = document.createElement("div");
+      heading.className = "mission-item-heading";
+      const title = document.createElement("strong");
+      title.textContent = order.title;
+      const counter = document.createElement("span");
+      counter.textContent = order.claimed
+        ? "CLAIMED"
+        : order.completed
+          ? "READY (+1 Star)"
+          : `${order.current}/${order.target}`;
+      heading.append(title, counter);
+      const detail = document.createElement("small");
+      detail.textContent = order.detail;
+      const track = document.createElement("div");
+      track.className = "mission-progress";
+      const fill = document.createElement("div");
+      fill.style.width = `${Math.min(100, (100 * order.current) / order.target)}%`;
+      track.appendChild(fill);
+      item.append(heading, detail, track);
+      list.appendChild(item);
+    }
+
+    $("masterChestStatus").textContent = snap.masterChestClaimed
+      ? "Master Chest Claimed!"
+      : `Master Chest: +3 Bonus Stars`;
+    const claimOrdersBtn = $("claimOrdersButton");
+    claimOrdersBtn.disabled = snap.unclaimedOrderStars <= 0;
+    claimOrdersBtn.textContent = snap.unclaimedOrderStars > 0
+      ? `Claim +${snap.unclaimedOrderStars} ${snap.unclaimedOrderStars === 1 ? "Star" : "Stars"}`
+      : "Claim Ready";
+    $("ordersAd2xButton").hidden = !(snap.unclaimedOrderStars > 0 && adsAvailable);
+  }
+
+  showDaily(game, adsAvailable = false) {
+    this.dailyOpen = true;
+    if ($("dailyAdStatus")) $("dailyAdStatus").textContent = "";
+    this.refreshDaily(game, adsAvailable);
+    $("dailyOverlay").classList.add("visible");
+    $("closeDailyButton").focus({ preventScroll: true });
+  }
+
+  hideDaily() {
+    this.dailyOpen = false;
+    $("dailyOverlay")?.classList.remove("visible");
+  }
+
+  showBlueprints(onSelectLevel) {
+    this.blueprintsOpen = true;
+    const progress = loadBlueprintProgress();
+    const solved = Object.keys(progress.cleared).length;
+    $("blueprintsSolvedLabel").textContent = `${solved}/${BLUEPRINT_LEVELS.length}`;
+    const todaySolved = Boolean(progress.dailyCleared[formatDateKey()]);
+    $("dailyCardLabel").textContent = todaySolved
+      ? "Daily Blueprint · Cleared (Replay)"
+      : "Daily Blueprint · +5 Stars";
+
+    const grid = $("blueprintGrid");
+    grid.replaceChildren();
+    for (let i = 0; i < BLUEPRINT_LEVELS.length; i++) {
+      const level = BLUEPRINT_LEVELS[i];
+      const bestMoves = progress.cleared[String(level.id)];
+      const card = document.createElement("button");
+      card.type = "button";
+      card.className = `bp-card${Number.isFinite(bestMoves) ? " bp-solved" : ""}`;
+      const num = document.createElement("span");
+      num.className = "bp-card-num";
+      num.textContent = `TRIAL ${level.id}`;
+      const name = document.createElement("span");
+      name.className = "bp-card-name";
+      name.textContent = level.name;
+      const meta = document.createElement("span");
+      meta.className = "bp-card-meta";
+      meta.textContent = Number.isFinite(bestMoves) ? `Best: ${bestMoves}m` : `+${level.rewardStars} Stars`;
+      card.append(num, name, meta);
+      card.addEventListener("click", () => onSelectLevel(i));
+      grid.appendChild(card);
+    }
+
+    $("blueprintsOverlay").classList.add("visible");
+    $("closeBlueprintsButton").focus({ preventScroll: true });
+  }
+
+  hideBlueprints() {
+    this.blueprintsOpen = false;
+    $("blueprintsOverlay")?.classList.remove("visible");
+  }
+
+  showWin(game) {
+    $("winMoves").textContent = String(game.blocksPlaced);
+    $("winScore").textContent = formatScore(game.score);
+    const bp = game.blueprint;
+    $("winTitle").textContent = bp?.isDaily ? "Daily Blueprint Forged!" : `Trial #${bp?.id || 1} Complete!`;
+    $("winSubtitle").textContent = `${bp?.name || "Blueprint"} cleared with ${game.movesLeft} moves to spare.`;
+    $("winStarsText").textContent = game.lastWinReward > 0
+      ? `+${game.lastWinReward} Forge Stars Earned!`
+      : "Already cleared earlier · Best moves updated";
+    const hasNext = bp && !bp.isDaily && bp.id < BLUEPRINT_LEVELS.length;
+    $("winNextButton").hidden = !hasNext;
+    $("winOverlay").classList.add("visible");
+    (hasNext ? $("winNextButton") : $("winHomeButton")).focus({ preventScroll: true });
+  }
+
+  showGameOver(game) {
+    $("finalScore").textContent = formatScore(game.score);
+    $("finalBest").textContent = formatScore(game.best);
+    if (game.mode !== "endless" && game.blueprint) {
+      $("overTitle").textContent = game.movesLeft <= 0 ? "Out of Moves" : "No More Moves";
+      $("overSubtitle").textContent = `${game.targetsRemaining} Target Ore left in ${game.blueprint.name}.`;
+      $("endMissions").textContent = `${game.missions.totalStars} Forge Stars in wallet`;
+    } else {
+      $("overTitle").textContent = "No More Moves";
+      $("endMissions").textContent = `Missions ${game.missions.completedCount}/${CONFIG.miniMissions.length} · ${game.missions.totalStars} Forge Stars in wallet`;
+      $("overSubtitle").textContent = game.score > 0 && game.score === game.best
+        ? "A brilliant new best!" : "The board is full. Ready to forge again?";
+    }
+    $("overOverlay").classList.add("visible");
+    $("retryButton").focus({ preventScroll: true });
+  }
+
   wireActions(actions, feedback, music) {
-    const click = (id, action) => $(id).addEventListener("click", () => {
-      feedback.unlockAudio();
-      music.unlock();
-      feedback.tone("ui");
-      action();
-    });
-    click("playButton", actions.start);
+    const click = (id, action) => {
+      const el = $(id);
+      if (!el) return;
+      el.addEventListener("click", () => {
+        feedback.unlockAudio();
+        music.unlock();
+        feedback.tone("ui");
+        action();
+      });
+    };
+    click("playButton", actions.playSelected || actions.start);
+    click("modeOptEndless", () => this.setLobbyMode("endless"));
+    click("modeOptDaily", () => this.setLobbyMode("daily"));
+    click("modeOptTrials", () => this.setLobbyMode("trials"));
+    click("menuStarsPill", actions.openShop);
+    click("dailyBlueprintButton", actions.startDaily);
+    click("playDailyFromModalButton", actions.startDaily);
+    click("blueprintsButton", actions.openBlueprints);
+    click("closeBlueprintsButton", actions.closeBlueprints);
+    click("dailyButton", actions.openDaily);
+    click("closeDailyButton", actions.closeDaily);
+    click("claimStreakButton", actions.claimStreak);
+    click("claimOrdersButton", actions.claimOrders);
     click("settingsButton", actions.settings);
     click("shopButton", actions.openShop);
     click("shopBack", actions.closeShop);
@@ -213,6 +466,9 @@ export class ScreenManager {
     click("buyHammer", () => actions.buy("hammer"));
     click("buyShuffle", () => actions.buy("shuffle"));
     click("buyCrystal", () => actions.buy("crystal"));
+    click("buyMolten", () => actions.buy("molten"));
+    click("buyCyber", () => actions.buy("cyber"));
+    click("buyObsidian", () => actions.buy("obsidian"));
     click("useClassicTheme", () => actions.equip("classic"));
     click("settingsBack", actions.menu);
     click("privacyButton", actions.openPrivacy);
@@ -221,10 +477,14 @@ export class ScreenManager {
     click("missionsButton", actions.missions);
     click("closeMissionsButton", actions.closeMissions);
     click("resumeButton", actions.resume);
-    click("pauseRestartButton", actions.start);
+    click("pauseRestartButton", actions.restart);
     click("pauseHomeButton", actions.home);
     click("retryButton", actions.retry);
     click("overHomeButton", actions.overHome);
+    click("shareResultButton", actions.shareResult);
+    click("winShareButton", actions.shareResult);
+    click("winNextButton", actions.nextTrial);
+    click("winHomeButton", actions.winHome);
 
     $("soundToggle").checked = feedback.soundOn;
     $("musicToggle").checked = music.enabled;

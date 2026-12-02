@@ -9,7 +9,10 @@ export const STORAGE_KEYS = Object.freeze({
   hammers: "shapeForgeHammers",
   shuffles: "shapeForgeShuffles",
   crystalUnlocked: "shapeForgeCrystalUnlocked",
-  activeTheme: "shapeForgeActiveTheme"
+  unlockedThemes: "shapeForgeUnlockedThemes",
+  activeTheme: "shapeForgeActiveTheme",
+  dailyState: "shapeForgeDailyState",
+  blueprintProgress: "shapeForgeBlueprintProgress"
 });
 
 export function readNumber(key, fallback = 0) {

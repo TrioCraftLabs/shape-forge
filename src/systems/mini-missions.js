@@ -38,6 +38,13 @@ export class MiniMissions {
   }
 
   // Stars are the player's wallet. Spends never modify mission progress.
+  addStars(amount) {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+    this.totalStars += amount;
+    save(STORAGE_KEYS.stars, this.totalStars);
+    return true;
+  }
+
   spendStars(amount) {
     if (!Number.isSafeInteger(amount) || amount <= 0 || this.totalStars < amount) return false;
     this.totalStars -= amount;

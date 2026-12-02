@@ -10,6 +10,7 @@ import { registerAndroidBackButton } from "./platform/android.js";
 import { createNetworkGate } from "./platform/network-gate.js";
 
 import { webAds } from "./ads/web-ads.js";
+import { CONFIG } from "./config.js";
 import { readNumber, save } from "./utils/storage.js";
 
 const ui = new ScreenManager();
@@ -22,12 +23,39 @@ let earnedAdReward = false;
 let completedRounds = readNumber("shapeForgeAdRounds", 0);
 let lastInterstitial = readNumber("shapeForgeAdTime", 0);
 const rewardButton = document.getElementById("rewardAdButton");
+const reviveButton = document.getElementById("reviveAdButton");
+const adHammerButton = document.getElementById("adHammerButton");
+const adShuffleButton = document.getElementById("adShuffleButton");
+const streakAd2xButton = document.getElementById("streakAd2xButton");
+const streakSaveAdButton = document.getElementById("streakSaveAdButton");
+const ordersAd2xButton = document.getElementById("ordersAd2xButton");
+const dailyAdStatus = document.getElementById("dailyAdStatus");
 const adStatus = document.getElementById("rewardAdStatus");
 
+function adsAvailable() {
+  return webAds.ready && navigator.onLine !== false;
+}
+
 function refreshAds() {
-  const online = navigator.onLine !== false;
-  rewardButton.hidden = !webAds.ready || earnedAdReward || !online;
-  rewardButton.disabled = webAds.busy;
+  const ready = adsAvailable();
+  const busy = webAds.busy;
+  rewardButton.hidden = !ready || earnedAdReward;
+  rewardButton.disabled = busy;
+  if (reviveButton) {
+    reviveButton.hidden = !ready || game.status !== "over" || game.revivedThisRun;
+    reviveButton.disabled = busy;
+  }
+  if (adHammerButton) {
+    adHammerButton.hidden = !ready || game.shop.hammers > 0 || game.adToolsThisRun >= 2;
+    adHammerButton.disabled = busy;
+  }
+  if (adShuffleButton) {
+    adShuffleButton.hidden = !ready || game.shop.shuffles > 0 || game.adToolsThisRun >= 2;
+    adShuffleButton.disabled = busy;
+  }
+  if (ui.dailyOpen) {
+    ui.refreshDaily(game, ready && !busy);
+  }
 }
 
 void webAds.initialize().then(refreshAds);
@@ -92,8 +120,7 @@ rewardButton.addEventListener("click", async () => {
   });
   if (ok && !earnedAdReward && game.status === "over") {
     earnedAdReward = true;
-    game.missions.totalStars += 2;
-    save("shapeForgeStars", game.missions.totalStars);
+    game.missions.addStars(2);
     ui.refresh(game);
     ui.showGameOver(game);
     adStatus.textContent = "+2 Forge Stars added!";
@@ -103,17 +130,138 @@ rewardButton.addEventListener("click", async () => {
   refreshAds();
 });
 
-const actions = {
-  start() {
-    earnedAdReward = false;
-    renderer.reset();
-    input.reset();
-    ui.setHammerMode(false);
-    game.start();
-    ui.show("game");
-    music.setPlaying(true);
+reviveButton?.addEventListener("click", async () => {
+  if (game.status !== "over" || game.revivedThisRun || webAds.busy) return;
+  reviveButton.disabled = true;
+  adStatus.textContent = "Checking ad availability…";
+  const ok = await webAds.request("reward", "second-chance-revive", {
+    ...adHooks,
+    reward: "Second Chance (Clear 2 Rows)",
+    sound: feedback.soundOn || music.enabled
+  });
+  if (ok && game.revive()) {
+    adStatus.textContent = "";
+    ui.hideOverlays();
     renderer.start();
+    music.setPlaying(true);
     ui.focusCanvas();
+  } else {
+    adStatus.textContent = "Ad not completed. Revive unavailable.";
+  }
+  refreshAds();
+});
+
+async function watchAdTool(item) {
+  if (game.status !== "playing" || game.adToolsThisRun >= 2 || webAds.busy) return;
+  const label = item === "hammer" ? "1 Magic Hammer" : "1 Shape Shuffle";
+  const ok = await webAds.request("reward", `free-${item}`, {
+    ...adHooks,
+    reward: label,
+    sound: feedback.soundOn || music.enabled
+  });
+  if (ok && game.grantAdTool(item)) {
+    ui.refresh(game);
+  } else {
+    ui.notify("Ad not completed");
+  }
+  refreshAds();
+}
+
+adHammerButton?.addEventListener("click", () => void watchAdTool("hammer"));
+adShuffleButton?.addEventListener("click", () => void watchAdTool("shuffle"));
+
+streakAd2xButton?.addEventListener("click", async () => {
+  if (webAds.busy) return;
+  const snap = game.daily.getSnapshot();
+  if (!snap.canClaimStreak) return;
+  dailyAdStatus.textContent = "Checking ad availability…";
+  const ok = await webAds.request("reward", "double-daily-streak", {
+    ...adHooks,
+    reward: `${snap.nextStreakReward * 2} Forge Stars`,
+    sound: feedback.soundOn || music.enabled
+  });
+  if (ok) {
+    const res = game.daily.claimStreak(2, game.missions);
+    if (res.ok) {
+      feedback.tone("purchase");
+      dailyAdStatus.textContent = `+${res.stars} Forge Stars claimed (2x)!`;
+      ui.refresh(game);
+    }
+  } else {
+    dailyAdStatus.textContent = "Ad not completed. No bonus claimed.";
+  }
+  refreshAds();
+});
+
+streakSaveAdButton?.addEventListener("click", async () => {
+  if (webAds.busy) return;
+  const snap = game.daily.getSnapshot();
+  if (!snap.canSaveStreak) return;
+  dailyAdStatus.textContent = "Checking ad availability…";
+  const ok = await webAds.request("reward", "save-daily-streak", {
+    ...adHooks,
+    reward: `Restore ${snap.previousStreak}-Day Streak`,
+    sound: feedback.soundOn || music.enabled
+  });
+  if (ok && game.daily.saveStreakViaAd()) {
+    feedback.tone("revive");
+    dailyAdStatus.textContent = "Streak restored! Claim today's reward.";
+    ui.refresh(game);
+  } else {
+    dailyAdStatus.textContent = "Ad not completed. Streak not restored.";
+  }
+  refreshAds();
+});
+
+ordersAd2xButton?.addEventListener("click", async () => {
+  if (webAds.busy) return;
+  const snap = game.daily.getSnapshot();
+  if (snap.unclaimedOrderStars <= 0) return;
+  dailyAdStatus.textContent = "Checking ad availability…";
+  const ok = await webAds.request("reward", "double-daily-orders", {
+    ...adHooks,
+    reward: `${snap.unclaimedOrderStars * 2} Forge Stars`,
+    sound: feedback.soundOn || music.enabled
+  });
+  if (ok) {
+    const res = game.daily.claimCompletedOrders(game.missions, 2);
+    if (res.ok) {
+      feedback.tone("purchase");
+      dailyAdStatus.textContent = `+${res.stars} Order Stars claimed (2x)!`;
+      ui.refresh(game);
+    }
+  } else {
+    dailyAdStatus.textContent = "Ad not completed.";
+  }
+  refreshAds();
+});
+
+function startRun(options = {}) {
+  earnedAdReward = false;
+  adStatus.textContent = "";
+  renderer.reset();
+  input.reset();
+  ui.setHammerMode(false);
+  game.start(options);
+  ui.show("game");
+  music.setPlaying(true);
+  renderer.start();
+  refreshAds();
+  ui.focusCanvas();
+}
+
+const actions = {
+  start: () => startRun({ mode: "endless" }),
+  startDaily: () => startRun({ mode: "daily" }),
+  startBlueprint: (levelIndex) => startRun({ mode: "blueprint", levelIndex }),
+  restart: () => startRun({
+    mode: game.mode,
+    levelIndex: game.blueprint ? (game.blueprint.id - 1) : 0,
+    dateStr: game.blueprint?.dateStr
+  }),
+  nextTrial: () => {
+    const nextIdx = game.blueprint && !game.blueprint.isDaily ? game.blueprint.id : 0;
+    startRun({ mode: "blueprint", levelIndex: nextIdx });
   },
   menu() {
     game.home();
@@ -131,6 +279,57 @@ const actions = {
     renderer.stop();
     ui.show("settings");
     music.setPlaying(true);
+  },
+  openDaily() {
+    ui.showDaily(game, adsAvailable() && !webAds.busy);
+  },
+  closeDaily() {
+    ui.hideDaily();
+    ui.refresh(game);
+  },
+  claimStreak() {
+    const res = game.daily.claimStreak(1, game.missions);
+    if (res.ok) {
+      feedback.tone("purchase");
+      dailyAdStatus.textContent = `+${res.stars} Forge Stars claimed!`;
+      ui.refresh(game);
+      ui.refreshDaily(game, adsAvailable() && !webAds.busy);
+    }
+  },
+  claimOrders() {
+    const res = game.daily.claimCompletedOrders(game.missions, 1);
+    if (res.ok) {
+      feedback.tone("purchase");
+      dailyAdStatus.textContent = `+${res.stars} Daily Order Stars claimed!`;
+      ui.refresh(game);
+      ui.refreshDaily(game, adsAvailable() && !webAds.busy);
+    }
+  },
+  openBlueprints() {
+    ui.showBlueprints((levelIndex) => {
+      ui.hideBlueprints();
+      wiredActions.startBlueprint(levelIndex);
+    });
+  },
+  closeBlueprints() {
+    ui.hideBlueprints();
+  },
+  async shareResult() {
+    const text = game.buildShareText();
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: "Shape Forge", text });
+        return;
+      }
+    } catch (err) {
+      if (err?.name === "AbortError") return;
+    }
+    try {
+      await navigator.clipboard?.writeText(text);
+      ui.notify("Result copied to clipboard!");
+    } catch {
+      ui.notify(text);
+    }
   },
   openPrivacy() {
     ui.showPrivacy();
@@ -158,23 +357,25 @@ const actions = {
     music.setPlaying(game.status === "playing");
     if (game.status === "playing") { renderer.start(); ui.focusCanvas(); }
     else if (game.status === "over") ui.showGameOver(game);
+    else if (game.status === "won") ui.showWin(game);
     else ui.showPause();
   },
   buy(item) {
-    if (item === "crystal" && game.shop.crystalUnlocked) {
-      actions.equip("crystal");
+    if (Object.hasOwn(CONFIG.themes, item) && game.shop.isThemeUnlocked(item)) {
+      actions.equip(item);
       return;
     }
     const result = game.buyItem(item);
     ui.refresh(game);
     ui.shopMessage(result.message, result.ok);
     if (result.ok) feedback.tone("purchase");
-    if (result.ok && item === "crystal") renderer.setTheme(game.shop.activeTheme);
+    if (result.ok && Object.hasOwn(CONFIG.themes, item)) renderer.setTheme(game.shop.activeTheme);
   },
   equip(theme) {
     if (game.equipTheme(theme)) {
       renderer.setTheme(theme);
-      ui.shopMessage(`${theme === "crystal" ? "Crystal" : "Classic"} Theme equipped!`, true);
+      const label = CONFIG.themes[theme]?.name || "Theme";
+      ui.shopMessage(`${label} equipped!`, true);
     }
   },
   hammer() {
@@ -261,6 +462,7 @@ renderer.input = input;
 
 game.onChange = () => {
   ui.refresh(game);
+  refreshAds();
   renderer.scheduleFrame();
 };
 game.onNotify = (message) => ui.notify(message);
@@ -271,6 +473,14 @@ game.onPower = (details) => renderer.powerEffect(details);
 game.onMission = (mission) => {
   renderer.missionBurst();
   ui.notify(`${mission.title} complete! +1 Forge Star`);
+};
+game.onWin = () => {
+  completedRounds++;
+  save("shapeForgeAdRounds", completedRounds);
+  refreshAds();
+  music.setPlaying(false);
+  input.reset();
+  ui.showWin(game);
 };
 game.onEnd = () => {
   completedRounds++;
@@ -284,13 +494,39 @@ game.onEnd = () => {
 
 const wiredActions = {
   ...actions,
+  playSelected: () => {
+    if (ui.lobbyMode === "daily") wiredActions.startDaily();
+    else if (ui.lobbyMode === "trials") wiredActions.startBlueprint(ui.nextTrialIndex);
+    else wiredActions.start();
+  },
   start: () => {
     void networkGate.check().then((ok) => {
       if (ok) actions.start();
     });
   },
-  retry: () => finishRound(wiredActions.start),
-  overHome: () => finishRound(actions.home)
+  startDaily: () => {
+    void networkGate.check().then((ok) => {
+      if (ok) actions.startDaily();
+    });
+  },
+  startBlueprint: (levelIndex) => {
+    void networkGate.check().then((ok) => {
+      if (ok) actions.startBlueprint(levelIndex);
+    });
+  },
+  restart: () => {
+    void networkGate.check().then((ok) => {
+      if (ok) actions.restart();
+    });
+  },
+  nextTrial: () => finishRound(() => {
+    void networkGate.check().then((ok) => {
+      if (ok) actions.nextTrial();
+    });
+  }),
+  retry: () => finishRound(wiredActions.restart),
+  overHome: () => finishRound(actions.home),
+  winHome: () => finishRound(actions.home)
 };
 ui.wireActions(wiredActions, feedback, music);
 
@@ -315,6 +551,16 @@ window.addEventListener("keydown", (event) => {
   if (ui.privacyOpen && event.key === "Escape") {
     event.preventDefault();
     actions.closePrivacy();
+    return;
+  }
+  if (ui.dailyOpen && event.key === "Escape") {
+    event.preventDefault();
+    actions.closeDaily();
+    return;
+  }
+  if (ui.blueprintsOpen && event.key === "Escape") {
+    event.preventDefault();
+    actions.closeBlueprints();
     return;
   }
   if (ui.screen === "shop" && event.key === "Escape") {
