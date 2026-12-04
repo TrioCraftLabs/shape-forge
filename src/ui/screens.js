@@ -28,6 +28,7 @@ export class ScreenManager {
     this.lobbyMode = "endless";
     this.nextTrialIndex = 0;
     this.toastTimeout = null;
+    this.toastQueue = [];
     this.canvas = $("gameCanvas");
   }
 
@@ -52,6 +53,7 @@ export class ScreenManager {
     $("blueprintsOverlay")?.classList.remove("visible");
     $("privacyOverlay")?.classList.remove("visible");
     $("toast").classList.remove("visible");
+    this.toastQueue = [];
     if (this.toastTimeout !== null) {
       clearTimeout(this.toastTimeout);
       this.toastTimeout = null;
@@ -208,15 +210,32 @@ export class ScreenManager {
     $("privacyButton")?.focus({ preventScroll: true });
   }
 
-  notify(message) {
+  _flushToast() {
+    if (!this.toastQueue.length) {
+      this.toastTimeout = null;
+      return;
+    }
     const toast = $("toast");
-    toast.textContent = message;
+    toast.textContent = this.toastQueue.shift();
     toast.classList.add("visible");
-    if (this.toastTimeout !== null) clearTimeout(this.toastTimeout);
+    const delay = this.toastQueue.length > 0 ? 950 : 1300;
     this.toastTimeout = setTimeout(() => {
       toast.classList.remove("visible");
-      this.toastTimeout = null;
-    }, 1300);
+      if (this.toastQueue.length > 0) {
+        this.toastTimeout = setTimeout(() => this._flushToast(), 120);
+      } else {
+        this.toastTimeout = null;
+      }
+    }, delay);
+  }
+
+  notify(message) {
+    if (!message) return;
+    if (this.toastQueue[this.toastQueue.length - 1] === message) return;
+    this.toastQueue.push(message);
+    if (this.toastTimeout === null) {
+      this._flushToast();
+    }
   }
 
   showPause() {

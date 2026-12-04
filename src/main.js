@@ -500,27 +500,27 @@ const wiredActions = {
     else wiredActions.start();
   },
   start: () => {
-    void networkGate.check().then((ok) => {
+    void networkGate.check({ maxAgeMs: 15000 }).then((ok) => {
       if (ok) actions.start();
     });
   },
   startDaily: () => {
-    void networkGate.check().then((ok) => {
+    void networkGate.check({ maxAgeMs: 15000 }).then((ok) => {
       if (ok) actions.startDaily();
     });
   },
   startBlueprint: (levelIndex) => {
-    void networkGate.check().then((ok) => {
+    void networkGate.check({ maxAgeMs: 15000 }).then((ok) => {
       if (ok) actions.startBlueprint(levelIndex);
     });
   },
   restart: () => {
-    void networkGate.check().then((ok) => {
+    void networkGate.check({ maxAgeMs: 15000 }).then((ok) => {
       if (ok) actions.restart();
     });
   },
   nextTrial: () => finishRound(() => {
-    void networkGate.check().then((ok) => {
+    void networkGate.check({ maxAgeMs: 15000 }).then((ok) => {
       if (ok) actions.nextTrial();
     });
   }),

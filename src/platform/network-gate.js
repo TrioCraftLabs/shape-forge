@@ -12,7 +12,7 @@ export function createNetworkGate({
     "https://clients3.google.com/generate_204",
     "https://connectivitycheck.gstatic.com/generate_204"
   ],
-  timeoutMs = 2500,
+  timeoutMs = 5000,
   env = globalThis
 } = {}) {
   const palette = {
@@ -36,6 +36,7 @@ export function createNetworkGate({
   let statusEl = null;
   let retryBtn = null;
   let waitResolvers = [];
+  let lastVerifiedAt = 0;
 
   function resolveWaiters() {
     const list = waitResolvers;
@@ -240,7 +241,17 @@ export function createNetworkGate({
     }
   }
 
-  async function check({ manual = false } = {}) {
+  async function check({ manual = false, maxAgeMs = 0 } = {}) {
+    if (
+      !manual &&
+      maxAgeMs > 0 &&
+      !blocked &&
+      env.navigator?.onLine !== false &&
+      lastVerifiedAt > 0 &&
+      Date.now() - lastVerifiedAt < maxAgeMs
+    ) {
+      return true;
+    }
     if (checkingPromise) return checkingPromise;
     checkingPromise = (async () => {
       if (manual && retryBtn) {
@@ -256,6 +267,7 @@ export function createNetworkGate({
         retryBtn.textContent = "Retry Connection";
       }
       if (result.ok) {
+        lastVerifiedAt = Date.now();
         hidePopup();
         return true;
       }

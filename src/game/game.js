@@ -40,6 +40,7 @@ export class ShapeForgeGame {
     this.feverMeter = 0;
     this.feverMoves = 0;
     this.blocksPlaced = 0;
+    this.hammersUsed = 0;
     this.linesCleared = 0;
     this.specialsCleared = 0;
     this.boardRevision = 0;
@@ -66,6 +67,7 @@ export class ShapeForgeGame {
     this.feverMeter = 0;
     this.feverMoves = 0;
     this.blocksPlaced = 0;
+    this.hammersUsed = 0;
     this.linesCleared = 0;
     this.specialsCleared = 0;
     this.revivedThisRun = false;
@@ -115,7 +117,7 @@ export class ShapeForgeGame {
 
   _completeBlueprint() {
     this.status = "won";
-    const movesUsed = this.blocksPlaced;
+    const movesUsed = Math.max(1, this.blocksPlaced + this.hammersUsed);
     const saved = saveBlueprintClear({
       id: this.blueprint.id,
       isDaily: Boolean(this.blueprint.isDaily),
@@ -149,6 +151,7 @@ export class ShapeForgeGame {
     this.board.cells[cellIndex] = 0;
     this.board.specials[cellIndex] = 0;
     this.board.targets[cellIndex] = 0;
+    this.hammersUsed++;
     this.boardRevision++;
     this.feedback?.tone("hammer");
     this.feedback?.vibrate(25);
