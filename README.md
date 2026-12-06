@@ -71,8 +71,6 @@ shape-forge/
 
 Run `npm test` to validate rules, base scoring, combos, Fever charge/expiry, its double-score calculations, mission completion, star earning/spending, purchased power-ups, persistent theme, no-move detection and pause/restart.
 
-The optional browser smoke test (`python tests/browser-smoke.py`) uses local Playwright and Chromium installations and validates touch, mouse, keyboard, menus and dialogs on several screen sizes. It is not required to play the game or use the ZIP.
-
 ## Offline support and licensing
 
 This build loads no CDN resources, so it works without an internet connection **when served locally or bundled inside a mobile WebView**. A hosted website requires a network connection for its initial page load; service-worker caching has not been added. All project code and visuals are original; there are no third-party libraries or external asset license obligations.

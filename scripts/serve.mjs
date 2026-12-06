@@ -20,7 +20,7 @@ const mimeTypes = {
   ".ogg": "audio/ogg",
   ".mp3": "audio/mpeg",
   ".wav": "audio/wav",
-  ".woff2": "font/woff2"
+  ".woff2": "font/woff2",
 };
 
 createServer(async (request, response) => {
@@ -28,20 +28,25 @@ createServer(async (request, response) => {
     const pathname = decodeURIComponent(new URL(request.url, `http://${host}:${port}`).pathname);
     const fullPath = path.resolve(root, `.${pathname === "/" ? "/index.html" : pathname}`);
     if (!fullPath.startsWith(root + path.sep) && fullPath !== root) {
-      response.writeHead(403); response.end("Forbidden"); return;
+      response.writeHead(403);
+      response.end("Forbidden");
+      return;
     }
     if (!(await stat(fullPath)).isFile()) {
-      response.writeHead(404); response.end("Not found"); return;
+      response.writeHead(404);
+      response.end("Not found");
+      return;
     }
     const content = await readFile(fullPath);
     response.writeHead(200, {
       "Content-Type": mimeTypes[path.extname(fullPath)] || "application/octet-stream",
       "Cache-Control": "no-cache",
-      "X-Content-Type-Options": "nosniff"
+      "X-Content-Type-Options": "nosniff",
     });
     response.end(content);
   } catch (_) {
-    response.writeHead(404); response.end("Not found");
+    response.writeHead(404);
+    response.end("Not found");
   }
 }).listen(port, host, () => {
   process.stdout.write(`Shape Forge: http://${host}:${port}\n`);

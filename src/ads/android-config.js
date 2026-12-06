@@ -11,13 +11,30 @@ export const ANDROID_ADS = Object.freeze({
   maxAdContentRating: 'G',
   loadTimeoutMs: 12000,
 });
+
 export function validAndroidConfig(c) {
-  if (!['test','live'].includes(c.mode)) return false;
+  if (!['test', 'live'].includes(c.mode)) return false;
   const demo = 'ca-app-pub-3940256099942544';
-  if (!/^ca-app-pub-\d{16}~\d{10}$/.test(c.appId) || ![c.rewardedId,c.interstitialId].every(v=>/^ca-app-pub-\d{16}\/\d{10}$/.test(v))) return false;
-  if (c.mode==='test') return c.appId===demo+'~3347511713' && c.rewardedId===demo+'/5224354917' && c.interstitialId===demo+'/1033173712';
+  if (
+    !/^ca-app-pub-\d{16}~\d{10}$/.test(c.appId) ||
+    ![c.rewardedId, c.interstitialId].every((v) => /^ca-app-pub-\d{16}\/\d{10}$/.test(v))
+  ) {
+    return false;
+  }
+  if (c.mode === 'test') {
+    return (
+      c.appId === demo + '~3347511713' &&
+      c.rewardedId === demo + '/5224354917' &&
+      c.interstitialId === demo + '/1033173712'
+    );
+  }
   // Child/mixed audiences need a separately reviewed Families-compliant implementation.
-  return c.audienceReviewed===true && c.childDirected===false && c.underAgeOfConsent===false &&
-    ![c.appId,c.rewardedId,c.interstitialId].some(v=>v.startsWith(demo)) &&
-    [c.rewardedId,c.interstitialId].every(v=>v.split('/')[0]===c.appId.split('~')[0]) && c.rewardedId!==c.interstitialId;
+  return (
+    c.audienceReviewed === true &&
+    c.childDirected === false &&
+    c.underAgeOfConsent === false &&
+    ![c.appId, c.rewardedId, c.interstitialId].some((v) => v.startsWith(demo)) &&
+    [c.rewardedId, c.interstitialId].every((v) => v.split('/')[0] === c.appId.split('~')[0]) &&
+    c.rewardedId !== c.interstitialId
+  );
 }
