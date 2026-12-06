@@ -82,7 +82,7 @@ privacyButton.addEventListener("click", async () => {
   const ok = await webAds.privacyOptions(adHooks);
   document.getElementById("adPrivacyStatus").textContent = ok
     ? "Privacy options updated."
-    : "No privacy form available right now.";
+    : "No regional consent form is required right now. See Privacy Policy above for details.";
   refreshAds();
 });
 

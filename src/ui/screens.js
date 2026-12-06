@@ -491,6 +491,7 @@ export class ScreenManager {
     click("useClassicTheme", () => actions.equip("classic"));
     click("settingsBack", actions.menu);
     click("privacyButton", actions.openPrivacy);
+    click("fullPrivacyButton", () => { window.location.assign("./privacy.html"); });
     click("closePrivacyButton", actions.closePrivacy);
     click("pauseButton", actions.pause);
     click("missionsButton", actions.missions);
