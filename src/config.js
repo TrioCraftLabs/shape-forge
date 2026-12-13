@@ -68,7 +68,7 @@ const OBSIDIAN_COLORS = Object.freeze({
 // All tweakable gameplay, scoring and appearance values are here.
 export const CONFIG = Object.freeze({
       gridSize: 8,
-      audio: Object.freeze({ musicVolume: 0.21 }),
+      audio: Object.freeze({ musicVolume: 0.45 }),
       piecesPerSet: 3,
       scorePerCell: 10,
       scorePerLine: 120,

@@ -1,3 +1,4 @@
-Shape Forge original music — Forge Loop (v1.3).
-Synthesized specifically for this game; no third-party samples, loops, or recordings.
-Copyright retained by the Shape Forge game owner for use with this project.
+Shape Forge: Block Puzzle — Background Music
+Track: "Chill lofi inspired" by omfgdude (loop edit by qubodup)
+Source: https://opengameart.org/content/chill-lofi-inspired-loop-edit
+License: CC0 1.0 Universal (Public Domain Dedication)
